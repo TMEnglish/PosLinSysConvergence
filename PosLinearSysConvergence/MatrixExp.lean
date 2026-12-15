@@ -3,11 +3,14 @@ Copyright (c) 2026 Thomas M. English. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Thomas M. English
 -/
-import Mathlib.Analysis.Normed.Algebra.MatrixExponential
-import Mathlib.Analysis.SpecialFunctions.Exponential
+module
+
+public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+public import Mathlib.Analysis.SpecialFunctions.Exponential
+public import Mathlib.Analysis.Complex.Basic
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.Matrix.Normed
-import Mathlib.Analysis.Complex.Basic
 import Mathlib.Topology.Instances.Matrix
 import Mathlib.Tactic
 
@@ -30,7 +33,7 @@ The statements do not mention a matrix norm; an operator norm is chosen inside t
 Mathlib's lemmas need one.
 -/
 
-namespace PosLinearSys
+namespace PosSys
 
 open Matrix NormedSpace Filter Topology
 
@@ -39,22 +42,22 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 /-! ### Real matrices -/
 
 /-- `lem:the-matrix-exponential:ode`: `d/dt e^{At} = A e^{At}`. -/
-theorem hasDerivAt_exp_smul (A : Matrix n n ℝ) (t : ℝ) :
+public theorem hasDerivAt_exp_smul (A : Matrix n n ℝ) (t : ℝ) :
     HasDerivAt (fun s : ℝ => exp (s • A)) (A * exp (t • A)) t := by
   open scoped Matrix.Norms.Operator in
   exact hasDerivAt_exp_smul_const' A t
 
 /-- `lem:the-matrix-exponential:ode`, entrywise. -/
-theorem hasDerivAt_exp_smul_apply (A : Matrix n n ℝ) (t : ℝ) (a b : n) :
+public theorem hasDerivAt_exp_smul_apply (A : Matrix n n ℝ) (t : ℝ) (a b : n) :
     HasDerivAt (fun s : ℝ => (exp (s • A)) a b) ((A * exp (t • A)) a b) t :=
   hasDerivAt_pi.1 (hasDerivAt_pi.1 (hasDerivAt_exp_smul A t) a) b
 
 /-- `A` commutes with `e^{At}`. -/
-theorem commute_exp_smul (A : Matrix n n ℝ) (t : ℝ) : Commute A (exp (t • A)) :=
+public theorem commute_exp_smul (A : Matrix n n ℝ) (t : ℝ) : Commute A (exp (t • A)) :=
   ((Commute.refl A).smul_right t).exp_right
 
 /-- `lem:the-matrix-exponential:ode` applied to a vector: `d/dt (e^{At} v) = A (e^{At} v)`. -/
-theorem hasDerivAt_exp_smul_mulVec (A : Matrix n n ℝ) (v : n → ℝ) (t : ℝ) :
+public theorem hasDerivAt_exp_smul_mulVec (A : Matrix n n ℝ) (v : n → ℝ) (t : ℝ) :
     HasDerivAt (fun s : ℝ => exp (s • A) *ᵥ v) (A *ᵥ (exp (t • A) *ᵥ v)) t := by
   rw [hasDerivAt_pi]
   intro a
@@ -64,16 +67,16 @@ theorem hasDerivAt_exp_smul_mulVec (A : Matrix n n ℝ) (v : n → ℝ) (t : ℝ
   exact h
 
 /-- `lem:the-matrix-exponential:ode`: `e^{A·0} = I`. -/
-theorem exp_zero_smul (A : Matrix n n ℝ) : exp ((0 : ℝ) • A) = 1 := by
+public theorem exp_zero_smul (A : Matrix n n ℝ) : exp ((0 : ℝ) • A) = 1 := by
   rw [zero_smul, exp_zero]
 
 /-- `lem:the-matrix-exponential:semigroup`: `e^{A(s+t)} = e^{As} e^{At}`. -/
-theorem exp_add_smul (A : Matrix n n ℝ) (s t : ℝ) :
+public theorem exp_add_smul (A : Matrix n n ℝ) (s t : ℝ) :
     exp ((s + t) • A) = exp (s • A) * exp (t • A) := by
   rw [add_smul]
   exact Matrix.exp_add_of_commute _ _ (((Commute.refl A).smul_left s).smul_right t)
 
-theorem exp_smul_one_real (r : ℝ) :
+public theorem exp_smul_one_real (r : ℝ) :
     exp (r • (1 : Matrix n n ℝ)) = Real.exp r • (1 : Matrix n n ℝ) := by
   have h : algebraMap ℝ (Matrix n n ℝ) (exp r) = exp (algebraMap ℝ (Matrix n n ℝ) r) := by
     open scoped Matrix.Norms.Operator in
@@ -82,7 +85,7 @@ theorem exp_smul_one_real (r : ℝ) :
   rw [← h, Real.exp_eq_exp_ℝ]
 
 /-- `lem:the-matrix-exponential:shift`, for a real shift `c`: `e^{(A + cI)t} = e^{ct} e^{At}`. -/
-theorem exp_smul_add_smul_one (A : Matrix n n ℝ) (c t : ℝ) :
+public theorem exp_smul_add_smul_one (A : Matrix n n ℝ) (c t : ℝ) :
     exp (t • (A + c • (1 : Matrix n n ℝ))) = Real.exp (c * t) • exp (t • A) := by
   rw [smul_add, smul_smul,
     Matrix.exp_add_of_commute _ _ ((Commute.one_right (t • A)).smul_right (t * c)),
@@ -92,7 +95,7 @@ theorem exp_smul_add_smul_one (A : Matrix n n ℝ) (c t : ℝ) :
 `x t = e^{At} x(0)`, for every real `t`. (Compare `lem:the-matrix-exponential:unique` of the text,
 which is stated for a solution on `[0, ∞)` with a one-sided derivative at `0`. Here the derivative
 is the ordinary one, at every real `t`.) -/
-theorem eq_exp_smul_mulVec_of_hasDerivAt (A : Matrix n n ℝ) (x : ℝ → n → ℝ)
+public theorem eq_exp_smul_mulVec_of_hasDerivAt (A : Matrix n n ℝ) (x : ℝ → n → ℝ)
     (hx : ∀ t : ℝ, HasDerivAt x (A *ᵥ x t) t) :
     ∀ t : ℝ, x t = exp (t • A) *ᵥ x 0 := by
   -- the vector field `y ↦ A y` is Lipschitz
@@ -114,7 +117,7 @@ theorem eq_exp_smul_mulVec_of_hasDerivAt (A : Matrix n n ℝ) (x : ℝ → n →
 
 /-! ### Complex matrices -/
 
-theorem exp_smul_one_complex (r : ℂ) :
+public theorem exp_smul_one_complex (r : ℂ) :
     exp (r • (1 : Matrix n n ℂ)) = Complex.exp r • (1 : Matrix n n ℂ) := by
   have h : algebraMap ℂ (Matrix n n ℂ) (exp r) = exp (algebraMap ℂ (Matrix n n ℂ) r) := by
     open scoped Matrix.Norms.Operator in
@@ -124,7 +127,7 @@ theorem exp_smul_one_complex (r : ℂ) :
 
 /-- `lem:the-matrix-exponential:shift`, for a complex shift: `e^{At} = e^{lam t} e^{(A - lam I)t}`.
 -/
-theorem exp_smul_eq_cexp_smul (A : Matrix n n ℂ) (lam t : ℂ) :
+public theorem exp_smul_eq_cexp_smul (A : Matrix n n ℂ) (lam t : ℂ) :
     exp (t • A) = Complex.exp (lam * t) • exp (t • (A - lam • (1 : Matrix n n ℂ))) := by
   have h : t • A = t • (A - lam • (1 : Matrix n n ℂ)) + (t * lam) • (1 : Matrix n n ℂ) := by
     rw [smul_sub, smul_smul, sub_add_cancel]
@@ -132,7 +135,7 @@ theorem exp_smul_eq_cexp_smul (A : Matrix n n ℂ) (lam t : ℂ) :
     exp_smul_one_complex, mul_smul_comm, mul_one, mul_comm t lam]
 
 /-- If `D ^ N` kills `v`, then `e^{Dt} v` is the finite sum `∑_{j<N} t^j / j! · D^j v`. -/
-theorem exp_smul_mulVec_of_pow_mulVec_eq_zero (D : Matrix n n ℂ) (v : n → ℂ) (N : ℕ)
+public theorem exp_smul_mulVec_of_pow_mulVec_eq_zero (D : Matrix n n ℂ) (v : n → ℂ) (N : ℕ)
     (h : (D ^ N) *ᵥ v = 0) (t : ℂ) :
     exp (t • D) *ᵥ v =
       ∑ j ∈ Finset.range N, ((j.factorial : ℂ)⁻¹ * t ^ j) • ((D ^ j) *ᵥ v) := by
@@ -163,7 +166,7 @@ theorem exp_smul_mulVec_of_pow_mulVec_eq_zero (D : Matrix n n ℂ) (v : n → �
   exact hsum'.unique (hasSum_sum_of_ne_finset_zero hzero)
 
 /-- `lem:the-matrix-exponential:eig`: if `A u = lam u` then `e^{At} u = e^{lam t} u`. -/
-theorem exp_smul_mulVec_of_mulVec_eq_smul (A : Matrix n n ℂ) {lam : ℂ} {u : n → ℂ}
+public theorem exp_smul_mulVec_of_mulVec_eq_smul (A : Matrix n n ℂ) {lam : ℂ} {u : n → ℂ}
     (hu : A *ᵥ u = lam • u) (t : ℂ) :
     exp (t • A) *ᵥ u = Complex.exp (lam * t) • u := by
   have h1 : ((A - lam • (1 : Matrix n n ℂ)) ^ 1) *ᵥ u = 0 := by
@@ -175,7 +178,7 @@ theorem exp_smul_mulVec_of_mulVec_eq_smul (A : Matrix n n ℂ) {lam : ℂ} {u : 
 /-! ### From real to complex matrices -/
 
 /-- The entrywise inclusion `ℝ → ℂ` commutes with the matrix exponential. -/
-theorem exp_smul_map_ofReal (B : Matrix n n ℝ) (t : ℝ) :
+public theorem exp_smul_map_ofReal (B : Matrix n n ℝ) (t : ℝ) :
     (exp (t • B)).map (algebraMap ℝ ℂ) = exp ((t : ℂ) • B.map (algebraMap ℝ ℂ)) := by
   have hcont : Continuous ((algebraMap ℝ ℂ).mapMatrix : Matrix n n ℝ →+* Matrix n n ℂ) :=
     Continuous.matrix_map continuous_id Complex.continuous_ofReal
@@ -190,9 +193,9 @@ theorem exp_smul_map_ofReal (B : Matrix n n ℝ) (t : ℝ) :
   simp
 
 /-- Entrywise form of `exp_smul_map_ofReal`. -/
-theorem ofReal_exp_smul_apply (B : Matrix n n ℝ) (t : ℝ) (a b : n) :
+public theorem ofReal_exp_smul_apply (B : Matrix n n ℝ) (t : ℝ) (a b : n) :
     (((exp (t • B)) a b : ℝ) : ℂ) = (exp ((t : ℂ) • B.map (algebraMap ℝ ℂ))) a b := by
   rw [← exp_smul_map_ofReal]
   rfl
 
-end PosLinearSys
+end PosSys

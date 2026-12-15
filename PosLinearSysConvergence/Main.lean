@@ -33,6 +33,7 @@ The supporting results, in the order of the file:
 namespace PosLinearSys
 
 open Matrix NormedSpace Filter Topology
+open PosSys
 
 /-! ## Steps 4 and 5: the limit for a Metzler matrix `B` -/
 

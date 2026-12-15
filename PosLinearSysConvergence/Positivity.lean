@@ -22,6 +22,7 @@ As in the text, the proof writes `e^{Mt} = e^{-ct} ∑ₖ tᵏ/k! Pᵏ` with `P 
 namespace PosLinearSys
 
 open Matrix NormedSpace
+open PosSys
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 

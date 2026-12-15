@@ -44,6 +44,7 @@ import Mathlib.Analysis.SpecialFunctions.Exp
 namespace PosLinearSys
 
 open Matrix NormedSpace Filter Topology
+open PosSys
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
