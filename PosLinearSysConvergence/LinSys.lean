@@ -6,8 +6,8 @@ Authors: Thomas M. English
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Data.Matrix.Mul
-public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+public import Mathlib.Algebra.Order.Pi
+public import PosLinearSysConvergence.MatrixExp
 
 /-!
 # Linear systems as structures
@@ -19,48 +19,54 @@ open Matrix NormedSpace
 
 namespace PosSys
 
-/-- A linear system `(A, x)`: a real square matrix `A` and a function `x` of time with
-`ẋ(t) = A x(t)` for all real `t`. -/
-public structure LinSys (n : Type*) [Fintype n] where
-  /-- The matrix of the system. -/
-  A : Matrix n n ℝ
+variable {n : Type*} [Fintype n]
+
+/-- A linear system with the matrix `A`: a function `x` of time with `ẋ(t) = A x(t)` at every real
+`t`. The matrix is a parameter of the structure, so `S : LinSys A` reads "`S` is a solution of
+`ẋ = A x`". -/
+public structure LinSys (A : Matrix n n ℝ) where
   /-- The state as a function of time. -/
   x : ℝ → n → ℝ
   /-- The differential equation holds at every real time. -/
   hasDerivAt : ∀ t : ℝ, HasDerivAt x (A *ᵥ x t) t
 
-/-- A linear system `(A, x)` in which `A` is Metzler. -/
-public structure MetzlerSys (n : Type*) [Fintype n] extends LinSys n where
-  /-- `A` is Metzler: its off-diagonal entries are nonnegative. -/
-  nonneg_offDiag : ∀ i j, i ≠ j → 0 ≤ A i j
-
-/-- A linear system `(A, x)` in which `A` is Metzler and `x 0` is nonzero nonnegative. -/
-public structure NonzeroNonnegSys (n : Type*) [Fintype n] extends MetzlerSys n where
+/-- A linear system with the matrix `A` whose initial state `x 0` is nonzero nonnegative. -/
+public structure NonzeroNonnegSys (A : Matrix n n ℝ) extends LinSys A where
   /-- The initial state is nonzero nonnegative. -/
   init_nonzero_nonneg : 0 < x 0
 
-/-- A linear system `(A, x)` in which `A` is nonnegative. -/
-public structure NonnegMatrixSys (n : Type*) [Fintype n] extends MetzlerSys n where
-  /-- The diagonal entries of `A` are nonnegative. With `nonneg_offDiag`, every entry of `A`
-  is nonnegative. -/
-  nonneg_diag : ∀ i, 0 ≤ A i i
+variable [DecidableEq n] {A : Matrix n n ℝ}
 
-variable {n : Type*} [Fintype n]
+/-- `prop:formula-for-the-state`: `x(t) = e^{At} x(0)` for every real `t`. -/
+public theorem LinSys.solution_formula (S : LinSys A) (t : ℝ) : S.x t = exp (t • A) *ᵥ S.x 0 :=
+  eq_exp_smul_mulVec_of_hasDerivAt A S.x S.hasDerivAt t
 
-/-- The solution formula: `x(t) = exp(tA) x(0)` for every real `t`. -/
-public theorem LinSys.solution_formula [DecidableEq n] (S : LinSys n) (t : ℝ) :
-    S.x t = exp (t • S.A) *ᵥ S.x 0 := sorry
+omit [DecidableEq n] in
+/-- Uniqueness: two linear systems with the same matrix and the same initial state are equal. -/
+public theorem LinSys.ext_of_init {S T : LinSys A} (h : S.x 0 = T.x 0) : S = T := by
+  classical
+  have hx : S.x = T.x := funext fun t => by
+    rw [S.solution_formula t, T.solution_formula t, h]
+  obtain ⟨x, hx'⟩ := S
+  obtain ⟨y, hy'⟩ := T
+  have hxy : x = y := hx
+  subst hxy
+  rfl
 
-/-- Two linear systems with the same `A` and the same `x 0` are equal. -/
-public theorem LinSys.eq_of_init_eq (S T : LinSys n) (hA : S.A = T.A) (h0 : S.x 0 = T.x 0) :
-    S = T := sorry
+/-- Existence: the linear system with the matrix `A` and the initial state `x₀`. Its state is
+`e^{At} x₀`. -/
+@[expose] public noncomputable def LinSys.ofInit (A : Matrix n n ℝ) (x₀ : n → ℝ) : LinSys A where
+  x := fun t => exp (t • A) *ᵥ x₀
+  hasDerivAt := fun t => hasDerivAt_exp_smul_mulVec A x₀ t
 
-/-- The state is nonzero nonnegative for all `t ≥ 0`. -/
-public theorem NonzeroNonnegSys.state_nonzero_nonneg (S : NonzeroNonnegSys n) {t : ℝ}
-    (ht : 0 ≤ t) : 0 < S.x t := sorry
+/-- The system `LinSys.ofInit A x₀` starts at `x₀`. -/
+public theorem LinSys.ofInit_x_zero (A : Matrix n n ℝ) (x₀ : n → ℝ) :
+    (LinSys.ofInit A x₀).x 0 = x₀ := by
+  change exp ((0 : ℝ) • A) *ᵥ x₀ = x₀
+  rw [exp_zero_smul, Matrix.one_mulVec]
 
-/-- The total of the state is positive for all `t ≥ 0`. -/
-public theorem NonzeroNonnegSys.sum_pos (S : NonzeroNonnegSys n) {t : ℝ} (ht : 0 ≤ t) :
-    0 < ∑ i, S.x t i := sorry
+/-- Every linear system is the one built from its own initial state. -/
+public theorem LinSys.eq_ofInit (S : LinSys A) : S = LinSys.ofInit A (S.x 0) :=
+  LinSys.ext_of_init (LinSys.ofInit_x_zero A (S.x 0)).symm
 
 end PosSys
