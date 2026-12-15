@@ -3,15 +3,19 @@ Copyright (c) 2026 Thomas M. English. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Thomas M. English
 -/
-import PosLinearSysConvergence.MatrixExp
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
-import Mathlib.LinearAlgebra.Eigenspace.Matrix
-import Mathlib.LinearAlgebra.Eigenspace.Minpoly
-import Mathlib.LinearAlgebra.Eigenspace.Zero
-import Mathlib.LinearAlgebra.Charpoly.ToMatrix
-import Mathlib.LinearAlgebra.DFinsupp
-import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.Analysis.SpecialFunctions.Exp
+module
+
+public import PosLinearSysConvergence.MatrixExp
+public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+public import Mathlib.LinearAlgebra.Eigenspace.Matrix
+public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+public import Mathlib.LinearAlgebra.Eigenspace.Zero
+public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+public import Mathlib.LinearAlgebra.DFinsupp
+public import Mathlib.Analysis.Complex.Polynomial.Basic
+public import Mathlib.Analysis.SpecialFunctions.Exp
+import PosLinearSysConvergence.Eigenpair
+import Mathlib.Tactic
 
 /-!
 # `lem:entries-of-the-matrix-exponential` and its consequences
@@ -41,7 +45,7 @@ import Mathlib.Analysis.SpecialFunctions.Exp
   `e^{Bt} / (t^k e^{μ t}) → L`.
 -/
 
-namespace PosLinearSys
+namespace PosSys
 
 open Matrix NormedSpace Filter Topology
 open PosSys
@@ -49,24 +53,6 @@ open PosSys
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-! ### Eigenvalues and eigenvectors of matrices -/
-
-/-- The finite set of eigenvalues of a complex square matrix. -/
-noncomputable def eigenvalues (A : Matrix n n ℂ) : Finset ℂ :=
-  (Matrix.finite_spectrum A).toFinset
-
-@[simp]
-theorem mem_eigenvalues {A : Matrix n n ℂ} {lam : ℂ} :
-    lam ∈ eigenvalues A ↔ lam ∈ spectrum ℂ A :=
-  Set.Finite.mem_toFinset _
-
-/-- An element of the spectrum of a matrix over a field has an eigenvector. -/
-theorem exists_eigenvector_of_mem_spectrum {𝕜 : Type*} [Field 𝕜] (A : Matrix n n 𝕜) {lam : 𝕜}
-    (h : lam ∈ spectrum 𝕜 A) : ∃ z : n → 𝕜, z ≠ 0 ∧ A *ᵥ z = lam • z := by
-  rw [← Matrix.spectrum_toLin', ← Module.End.hasEigenvalue_iff_mem_spectrum] at h
-  obtain ⟨z, hz⟩ := h.exists_hasEigenvector
-  refine ⟨z, hz.2, ?_⟩
-  have := hz.apply_eq_smul
-  rwa [Matrix.toLin'_apply] at this
 
 /-- A nonzero vector killed by a power of `A - lam I` shows that `lam` is an eigenvalue of `A`. -/
 theorem mem_spectrum_of_pow_mulVec_eq_zero (A : Matrix n n ℂ) {lam : ℂ} {v : n → ℂ} (hv : v ≠ 0)
@@ -164,9 +150,9 @@ constant matrices `C lam j` such that, for all `t`,
 `e^{At} = ∑_{lam} ∑_{j < m_lam} t^j e^{lam t} C lam j`. The outer sum is over the eigenvalues
 `lam` of `A`, and `m_lam = A.charpoly.rootMultiplicity lam` is the algebraic multiplicity of
 `lam`. -/
-theorem exp_smul_eq_sum_modes (A : Matrix n n ℂ) :
+public theorem exp_smul_eq_sum_modes (A : Matrix n n ℂ) :
     ∃ C : ℂ → ℕ → Matrix n n ℂ, ∀ t : ℂ,
-      exp (t • A) = ∑ lam ∈ eigenvalues A,
+      exp (t • A) = ∑ lam ∈ A.finite_spectrum.toFinset,
         ∑ j ∈ Finset.range (A.charpoly.rootMultiplicity lam),
           (t ^ j * Complex.exp (lam * t)) • C lam j := by
   -- write each standard basis vector `e_b` as a sum of vectors `f b lam ∈ G_lam`
@@ -187,11 +173,11 @@ theorem exp_smul_eq_sum_modes (A : Matrix n n ℂ) :
     rw [exp_smul_eq_cexp_smul A lam t, Matrix.smul_mulVec,
       exp_smul_mulVec_of_pow_mulVec_eq_zero _ _ _ (hf b lam).pow_rootMultiplicity_mulVec t]
   -- only eigenvalues contribute
-  have hsub : (f b).support ⊆ eigenvalues A := by
+  have hsub : (f b).support ⊆ A.finite_spectrum.toFinset := by
     intro lam hlam
-    exact mem_eigenvalues.2 ((hf b lam).mem_spectrum (Finsupp.mem_support_iff.1 hlam))
+    exact (Set.Finite.mem_toFinset _).2 ((hf b lam).mem_spectrum (Finsupp.mem_support_iff.1 hlam))
   have hdecomp : exp (t • A) *ᵥ Pi.single b (1 : ℂ) =
-      ∑ lam ∈ eigenvalues A, exp (t • A) *ᵥ f b lam := by
+      ∑ lam ∈ A.finite_spectrum.toFinset, exp (t • A) *ᵥ f b lam := by
     conv_lhs => rw [← hsum b]
     rw [Finsupp.sum, Matrix.mulVec_sum]
     refine Finset.sum_subset hsub fun lam _ hlam => ?_
@@ -205,9 +191,9 @@ theorem exp_smul_eq_sum_modes (A : Matrix n n ℂ) :
 /-- `lem:entries-of-the-matrix-exponential` with every inner sum running over `j < m`, the size of
 the matrix (the coefficients with `j ≥ m_lam` being zero). This is the form of equation (expansion)
 in Step 3. -/
-theorem exp_smul_eq_sum_modes_card (A : Matrix n n ℂ) :
+public theorem exp_smul_eq_sum_modes_card (A : Matrix n n ℂ) :
     ∃ C : ℂ → ℕ → Matrix n n ℂ, ∀ t : ℂ,
-      exp (t • A) = ∑ lam ∈ eigenvalues A, ∑ j ∈ Finset.range (Fintype.card n),
+      exp (t • A) = ∑ lam ∈ A.finite_spectrum.toFinset, ∑ j ∈ Finset.range (Fintype.card n),
         (t ^ j * Complex.exp (lam * t)) • C lam j := by
   obtain ⟨C, hC⟩ := exp_smul_eq_sum_modes A
   refine ⟨fun lam j => if j < A.charpoly.rootMultiplicity lam then C lam j else 0, fun t => ?_⟩
@@ -331,20 +317,22 @@ theorem tendsto_sum_modes_div (Λ : Finset ℂ) (N : ℕ) (c : ℂ → ℕ → �
 /-- Entries of `e^{At}` as exponential polynomials (`lem:entries-of-the-matrix-exponential`, entry
 by entry). -/
 theorem exp_smul_apply_eq_sum_modes {A : Matrix n n ℂ} {C : ℂ → ℕ → Matrix n n ℂ}
-    (hC : ∀ t : ℂ, exp (t • A) = ∑ lam ∈ eigenvalues A, ∑ j ∈ Finset.range (Fintype.card n),
-      (t ^ j * Complex.exp (lam * t)) • C lam j) (t : ℂ) (a b : n) :
-    (exp (t • A)) a b = ∑ lam ∈ eigenvalues A, ∑ j ∈ Finset.range (Fintype.card n),
-      (t ^ j * Complex.exp (lam * t)) * C lam j a b := by
+    (hC : ∀ t : ℂ, exp (t • A) = ∑ lam ∈ A.finite_spectrum.toFinset,
+      ∑ j ∈ Finset.range (Fintype.card n), (t ^ j * Complex.exp (lam * t)) • C lam j)
+    (t : ℂ) (a b : n) :
+    (exp (t • A)) a b = ∑ lam ∈ A.finite_spectrum.toFinset,
+      ∑ j ∈ Finset.range (Fintype.card n), (t ^ j * Complex.exp (lam * t)) * C lam j a b := by
   rw [hC t]
   simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
 
 /-- If every eigenvalue of the complex matrix `A` has negative real part, then `e^{At} → 0`. -/
-theorem tendsto_cexp_smul_apply_zero (A : Matrix n n ℂ) (hA : ∀ lam ∈ spectrum ℂ A, lam.re < 0)
-    (a b : n) : Tendsto (fun t : ℝ => (exp ((t : ℂ) • A)) a b) atTop (𝓝 0) := by
+public theorem tendsto_cexp_smul_apply_zero (A : Matrix n n ℂ)
+    (hA : ∀ lam ∈ spectrum ℂ A, lam.re < 0) (a b : n) :
+    Tendsto (fun t : ℝ => (exp ((t : ℂ) • A)) a b) atTop (𝓝 0) := by
   obtain ⟨C, hC⟩ := exp_smul_eq_sum_modes_card A
-  have h := tendsto_finsetSum (eigenvalues A) fun lam hlam =>
+  have h := tendsto_finsetSum (A.finite_spectrum.toFinset) fun lam hlam =>
     tendsto_finsetSum (Finset.range (Fintype.card n)) fun j _ =>
-      (tendsto_pow_mul_cexp_atTop_zero j (hA lam (mem_eigenvalues.1 hlam))).mul_const
+      (tendsto_pow_mul_cexp_atTop_zero j (hA lam ((Set.Finite.mem_toFinset _).1 hlam))).mul_const
         (C lam j a b)
   simp only [zero_mul, Finset.sum_const_zero] at h
   refine h.congr fun t => ?_
@@ -352,7 +340,7 @@ theorem tendsto_cexp_smul_apply_zero (A : Matrix n n ℂ) (hA : ∀ lam ∈ spec
 
 /-- If every (complex) eigenvalue of the real matrix `B` has negative real part, then
 `e^{Bt} → 0`. -/
-theorem tendsto_exp_smul_apply_zero (B : Matrix n n ℝ)
+public theorem tendsto_exp_smul_apply_zero (B : Matrix n n ℝ)
     (hB : ∀ lam ∈ spectrum ℂ (B.map (algebraMap ℝ ℂ)), lam.re < 0) (a b : n) :
     Tendsto (fun t : ℝ => (exp (t • B)) a b) atTop (𝓝 0) := by
   have h := tendsto_cexp_smul_apply_zero (B.map (algebraMap ℝ ℂ)) hB a b
@@ -363,30 +351,32 @@ theorem tendsto_exp_smul_apply_zero (B : Matrix n n ℝ)
 /-- Step 3 for a complex matrix: if `μ` is a real eigenvalue of `A` and every other eigenvalue has
 real part `< μ`, then `e^{At} / (t^k e^{μ t})` converges to a nonzero matrix `L`, for a suitable
 `k`. Here `k` is the largest `j` with `C μ j ≠ 0`, and `L = C μ k`. -/
-theorem exists_leading_term (A : Matrix n n ℂ) (μ : ℝ) (hμ : (μ : ℂ) ∈ spectrum ℂ A)
+public theorem exists_leading_term (A : Matrix n n ℂ) (μ : ℝ) (hμ : (μ : ℂ) ∈ spectrum ℂ A)
     (hdom : ∀ lam ∈ spectrum ℂ A, lam ≠ (μ : ℂ) → lam.re < μ) :
     ∃ (k : ℕ) (L : Matrix n n ℂ), L ≠ 0 ∧ ∀ a b,
       Tendsto (fun t : ℝ => (exp ((t : ℂ) • A)) a b / ((t : ℂ) ^ k * Complex.exp (μ * t)))
         atTop (𝓝 (L a b)) := by
   classical
   obtain ⟨C, hC⟩ := exp_smul_eq_sum_modes_card A
-  have hΛ : ∀ lam ∈ eigenvalues A, lam ≠ (μ : ℂ) → lam.re < μ := fun lam hlam =>
-    hdom lam (mem_eigenvalues.1 hlam)
-  have hμΛ : (μ : ℂ) ∈ eigenvalues A := mem_eigenvalues.2 hμ
+  have hΛ : ∀ lam ∈ A.finite_spectrum.toFinset, lam ≠ (μ : ℂ) → lam.re < μ := fun lam hlam =>
+    hdom lam ((Set.Finite.mem_toFinset _).1 hlam)
+  have hμΛ : (μ : ℂ) ∈ A.finite_spectrum.toFinset := (Set.Finite.mem_toFinset _).2 hμ
   -- the limit of `e^{At} / (t^k e^{μ t})`, whenever the higher coefficients vanish
   have key : ∀ k, k < Fintype.card n → (∀ j, k < j → j < Fintype.card n → C μ j = 0) →
       ∀ a b, Tendsto (fun t : ℝ => (exp ((t : ℂ) • A)) a b /
         ((t : ℂ) ^ k * Complex.exp (μ * t))) atTop (𝓝 (C μ k a b)) := by
     intro k hk hCk a b
-    have h := tendsto_sum_modes_div (eigenvalues A) (Fintype.card n) (fun lam j => C lam j a b)
-      μ k hΛ hμΛ hk (fun j hj hjN => by rw [hCk j hj hjN]; rfl)
+    have h := tendsto_sum_modes_div (A.finite_spectrum.toFinset) (Fintype.card n)
+      (fun lam j => C lam j a b) μ k hΛ hμΛ hk (fun j hj hjN => by rw [hCk j hj hjN]; rfl)
     refine h.congr fun t => ?_
     rw [exp_smul_apply_eq_sum_modes hC]
   -- some coefficient `C μ j` is nonzero
   have hex : ∃ j, j < Fintype.card n ∧ C μ j ≠ 0 := by
     by_contra hall
     simp only [not_exists, not_and, not_not] at hall
-    obtain ⟨z, hz0, hz⟩ := exists_eigenvector_of_mem_spectrum A hμ
+    obtain ⟨e, he⟩ := EigPair.Complex.exists_of_mem_spectrum hμ
+    obtain ⟨z, hz0, hz⟩ : ∃ z : n → ℂ, z ≠ 0 ∧ A *ᵥ z = (μ : ℂ) • z :=
+      ⟨e.vec, e.vec_ne_zero, he ▸ e.mulVec_eq⟩
     obtain ⟨a, ha⟩ := Function.ne_iff.1 hz0
     have hpos : 0 < Fintype.card n := Fintype.card_pos_iff.2 ⟨a⟩
     have hlim : ∀ b, Tendsto (fun t : ℝ => (exp ((t : ℂ) • A)) a b /
@@ -423,7 +413,7 @@ theorem exists_leading_term (A : Matrix n n ℂ) (μ : ℝ) (hμ : (μ : ℂ) �
 /-- **Step 3**, equation (L): if `μ` is a real eigenvalue of the real matrix `B` and every other
 (complex) eigenvalue of `B` has real part `< μ`, then there are `k` and a nonzero real matrix `L`
 with `lim_{t → ∞} e^{Bt} / (t^k e^{μ t}) = L`. -/
-theorem exists_leading_term_real (B : Matrix n n ℝ) (μ : ℝ)
+public theorem exists_leading_term_real (B : Matrix n n ℝ) (μ : ℝ)
     (hμ : (μ : ℂ) ∈ spectrum ℂ (B.map (algebraMap ℝ ℂ)))
     (hdom : ∀ lam ∈ spectrum ℂ (B.map (algebraMap ℝ ℂ)), lam ≠ (μ : ℂ) → lam.re < μ) :
     ∃ (k : ℕ) (L : Matrix n n ℝ), L ≠ 0 ∧ ∀ a b,
@@ -460,4 +450,4 @@ theorem exists_leading_term_real (B : Matrix n n ℝ) (μ : ℝ)
     simp only [Function.comp_def, Complex.ofReal_re] at h
     exact h
 
-end PosLinearSys
+end PosSys
