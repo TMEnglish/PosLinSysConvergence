@@ -383,21 +383,10 @@ public theorem Metzler.PerronFrobenius [Nonempty n] (M : Metzler n) :
     ∀ μ ∈ spectrum ℂ M.toComplex, μ ≠ (specAbscissaM : ℂ) → μ.re < specAbscissaM := by
   -- In the comments, `A` stands for `M.toMatrix`, `α(A)` for `specAbscissa M.toComplex`, `B` for
   -- `N.toMatrix` and `ρ(B)` for `specRadius N.toComplex`.
-  -- A real number `c` with `A i i + c ≥ 0` for every `i`: `c = ∑ i, |A i i|`.
-  obtain ⟨c, hc⟩ : ∃ c : ℝ, ∀ i, 0 ≤ M.toMatrix i i + c := by
-    refine ⟨∑ i, |M.toMatrix i i|, fun i => ?_⟩
-    have h1 : |M.toMatrix i i| ≤ ∑ j, |M.toMatrix j j| :=
-      Finset.single_le_sum (f := fun j => |M.toMatrix j j|) (fun j _ => abs_nonneg _)
-        (Finset.mem_univ i)
-    have h2 := neg_abs_le (M.toMatrix i i)
-    linarith
-  -- (i) The matrix `B = A + c I` is nonnegative.
-  obtain ⟨N, hN⟩ : ∃ N : NonnegRealMatrix n, N.toMatrix = M.toMatrix + c • 1 := by
-    refine ⟨{ toMatrix := M.toMatrix + c • 1, nonneg := fun i j => ?_ }, rfl⟩
-    by_cases hij : i = j
-    · subst hij
-      simpa using hc i
-    · simpa [Matrix.one_apply, hij] using M.nonneg_offDiag i j hij
+  -- (i) The matrix `B = A + c I` is nonnegative, where `c = ∑ i, |A i i|`. In `MetzlerMat` these
+  -- are `M.shiftConst` and `M.shift`.
+  obtain ⟨c, N, hN⟩ : ∃ (c : ℝ) (N : NonnegRealMatrix n), N.toMatrix = M.toMatrix + c • 1 :=
+    ⟨M.shiftConst, M.shift, M.shift_toMatrix⟩
   -- (ii) The shift: `B v = A v + c v`, for real and for complex vectors `v`. So `A v = μ v`
   -- and `B v = (μ + c) v` are equivalent.
   have hshift : ∀ v : n → ℝ, N.toMatrix *ᵥ v = M.toMatrix *ᵥ v + c • v := fun v => by
