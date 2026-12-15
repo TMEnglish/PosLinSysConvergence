@@ -1,5 +1,22 @@
 # Convergence of the normalized solution in the positive linear system ẋ = Mx
 
+> **Note, 14 December 2026.** The library is being restructured, and the description below has
+> not yet been brought up to date. Until it is, read it with these corrections:
+>
+> * **What is checked today.** `lake build` compiles the library without `sorry` and checks
+>   `PosLinearSys.main_theorem` and `PosLinearSys.tendsto_normalized_solution` (in `Main.lean`),
+>   and the Perron–Frobenius theorems `PosSys.NonnegRealMatrix.PerronFrobenius` and
+>   `PosSys.Metzler.PerronFrobenius` (in `PerronFrobenius.lean`).
+> * **The files.** `PerronFrobenius.lean` is a new module. It rests on three further new modules,
+>   `Eigenpair.lean`, `Spectrum.lean` and `MetzlerMat.lean`, which the table below does not list.
+>   `LinSys.lean` is under construction and is not part of the build.
+> * **The independent check is not in this repository.** The folder `IndependentCheck/`, the
+>   Comparator settings, the workflow and its badge, and the checksums described below belong to
+>   an earlier version.
+> * **The texts.** `Positive linear system convergence` and `Perron-Frobenius` are drafts under
+>   revision. References below to numbered items of the text ("Theorem 2", "Section 4.9") follow
+>   an earlier numbering.
+
 A Lean 4 formalization, on top of Mathlib, of the following theorem.
 
 > Let `M` be a real square matrix with nonnegative off-diagonal entries (a Metzler matrix), and
