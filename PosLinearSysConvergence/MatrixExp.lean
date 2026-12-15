@@ -91,6 +91,28 @@ public theorem exp_smul_add_smul_one (A : Matrix n n ℝ) (c t : ℝ) :
     Matrix.exp_add_of_commute _ _ ((Commute.one_right (t • A)).smul_right (t * c)),
     exp_smul_one_real, mul_smul_comm, mul_one, mul_comm t c]
 
+/-- `lem:the-matrix-exponential:shift`, read the other way: `e^{At} = e^{-ct} e^{(A + cI)t}`. -/
+public theorem exp_smul_eq_shift (A : Matrix n n ℝ) (c t : ℝ) :
+    exp (t • A) = Real.exp (-c * t) • exp (t • (A + c • (1 : Matrix n n ℝ))) := by
+  have h := exp_smul_add_smul_one (A + c • (1 : Matrix n n ℝ)) (-c) t
+  rwa [neg_smul, add_neg_cancel_right] at h
+
+/-- The power series of `e^{At}`, entry by entry. -/
+public theorem hasSum_exp_smul_apply (A : Matrix n n ℝ) (t : ℝ) (i j : n) :
+    HasSum (fun k : ℕ => ((k.factorial : ℝ)⁻¹ * t ^ k) * (A ^ k) i j) ((exp (t • A)) i j) := by
+  have hsum : HasSum (fun k : ℕ => ((k.factorial : ℝ)⁻¹) • (t • A) ^ k) (exp (t • A)) := by
+    open scoped Matrix.Norms.Operator in
+    exact exp_series_hasSum_exp' (𝕂 := ℝ) (t • A)
+  have h2 := hsum.map (Matrix.entryAddMonoidHom ℝ i j) (continuous_id.matrix_elem i j)
+  have hfun : (⇑(Matrix.entryAddMonoidHom ℝ i j) ∘
+      fun k : ℕ => ((k.factorial : ℝ)⁻¹) • (t • A) ^ k) =
+      fun k => ((k.factorial : ℝ)⁻¹ * t ^ k) * (A ^ k) i j := by
+    funext k
+    change (((k.factorial : ℝ)⁻¹) • (t • A) ^ k) i j = _
+    rw [smul_pow, smul_smul, Matrix.smul_apply, smul_eq_mul]
+  rw [hfun] at h2
+  exact h2
+
 /-- Uniqueness: a function `x` with the derivative `A x(t)` at every real `t` is
 `x t = e^{At} x(0)`, for every real `t`. (Compare `lem:the-matrix-exponential:unique` of the text,
 which is stated for a solution on `[0, ∞)` with a one-sided derivative at `0`. Here the derivative

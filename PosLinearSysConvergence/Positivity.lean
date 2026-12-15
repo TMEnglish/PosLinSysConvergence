@@ -111,28 +111,6 @@ theorem reachable_of_pow_apply_ne_zero {M P : Matrix ι ι ℝ} (hP : ∀ i j, 0
       rw [← hPM i l hil]
       exact lt_of_le_of_ne (hP i l) (Ne.symm h1)
 
-/-- The power series of `e^{Pt}`, entry by entry. -/
-theorem hasSum_exp_smul_apply (P : Matrix ι ι ℝ) (t : ℝ) (i j : ι) :
-    HasSum (fun k : ℕ => ((k.factorial : ℝ)⁻¹ * t ^ k) * (P ^ k) i j) ((exp (t • P)) i j) := by
-  have hsum : HasSum (fun k : ℕ => ((k.factorial : ℝ)⁻¹) • (t • P) ^ k) (exp (t • P)) := by
-    open scoped Matrix.Norms.Operator in
-    exact exp_series_hasSum_exp' (𝕂 := ℝ) (t • P)
-  have h2 := hsum.map (Matrix.entryAddMonoidHom ℝ i j) (continuous_id.matrix_elem i j)
-  have hfun : (⇑(Matrix.entryAddMonoidHom ℝ i j) ∘
-      fun k : ℕ => ((k.factorial : ℝ)⁻¹) • (t • P) ^ k) =
-      fun k => ((k.factorial : ℝ)⁻¹ * t ^ k) * (P ^ k) i j := by
-    funext k
-    change (((k.factorial : ℝ)⁻¹) • (t • P) ^ k) i j = _
-    rw [smul_pow, smul_smul, Matrix.smul_apply, smul_eq_mul]
-  rw [hfun] at h2
-  exact h2
-
-/-- `e^{Mt} = e^{-ct} e^{(M + cI)t}` (`lem:the-matrix-exponential:shift`). -/
-theorem exp_smul_eq_shift (M : Matrix ι ι ℝ) (c t : ℝ) :
-    exp (t • M) = Real.exp (-c * t) • exp (t • (M + c • (1 : Matrix ι ι ℝ))) := by
-  have h := exp_smul_add_smul_one (M + c • (1 : Matrix ι ι ℝ)) (-c) t
-  rwa [neg_smul, add_neg_cancel_right] at h
-
 section Metzler
 
 variable {M : Matrix ι ι ℝ}
