@@ -5,7 +5,9 @@ import PosLinearSysConvergence
 # The solution
 
 This file repeats the definition and the statement of `Check/Challenge.lean` word for word, and
-proves the statement from the library `PosLinearSysConvergence`.
+proves the statement from the library `PosLinearSysConvergence`: it puts the matrix and the
+function into the library's structures, applies `PosSys.Metzler.positivity_and_convergence`, and
+unpacks the conclusion.
 
 Running `lake comparator` at the root of the project (it reads `comparator.json`) checks that
 `main_theorem` has the same statement here as in the challenge, that its proof uses no axiom other
@@ -35,7 +37,16 @@ theorem main_theorem (M : Matrix ι ι ℝ) (hM : IsMetzler M) (x : ℝ → ι �
     (∀ t : ℝ, 0 ≤ t → x t = exp (t • M) *ᵥ x 0 ∧ (∀ i, 0 ≤ x t i) ∧ x t ≠ 0) ∧
     ∃ p : ι → ℝ,
       Tendsto (fun t : ℝ => (∑ i, x t i)⁻¹ • x t) atTop (𝓝 p) ∧
-        (∀ i, 0 ≤ p i) ∧ p ≠ 0 ∧ ∃ μ : ℝ, M *ᵥ p = μ • p :=
-  -- The library's own definition `PosLinearSys.IsMetzler` unfolds to the same proposition, and
-  -- the library's theorem has this statement.
-  PosLinearSys.main_theorem M hM x hx h0 hne
+        (∀ i, 0 ≤ p i) ∧ p ≠ 0 ∧ ∃ μ : ℝ, M *ᵥ p = μ • p := by
+  -- In the terms of the library: `M` as a Metzler matrix, and `x` as a system with the matrix
+  -- `M` whose initial state is nonzero nonnegative.
+  let Mz : PosSys.Metzler ι := ⟨M, hM⟩
+  let S : PosSys.NonzeroNonnegSys Mz.toMatrix :=
+    { x := x, hasDerivAt := hx, init_nonzero_nonneg := lt_of_le_of_ne h0 (Ne.symm hne) }
+  -- The library's headline result, `PosSys.Metzler.positivity_and_convergence`, which follows
+  -- from its main theorem `PosSys.Metzler.reachability_and_convergence` alone.
+  obtain ⟨h1, p, hp⟩ := Mz.positivity_and_convergence S
+  -- Unpacking: `0 < S.x t` says nonnegative and nonzero; `p` is an eigenpair of `M` whose
+  -- vector is nonzero nonnegative.
+  exact ⟨fun t ht => ⟨(h1 t ht).1, (h1 t ht).2.le, (h1 t ht).2.ne'⟩,
+    p.vec, hp, p.vec_nonzero_nonneg.le, p.vec_nonzero_nonneg.ne', p.val, p.mulVec_eq⟩
