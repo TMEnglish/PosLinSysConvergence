@@ -16,3 +16,10 @@ rev = "v4.36.0"
 
 [[lean_lib]]
 name = "PosLinearSysConvergence"
+
+# The check: `Check/Challenge.lean` (the definition and statement of the first page of the text,
+# with `sorry`) and `Check/Solution.lean` (the same, proved from the library above). Not built by
+# default; see `comparator.json`.
+[[lean_lib]]
+name = "Check"
+globs = ["Check.+"]

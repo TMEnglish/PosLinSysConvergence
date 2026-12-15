@@ -10,9 +10,14 @@
 > * **The files.** `PerronFrobenius.lean` is a new module. It rests on three further new modules,
 >   `Eigenpair.lean`, `Spectrum.lean` and `MetzlerMat.lean`, which the table below does not list.
 >   `LinSys.lean` is under construction and is not part of the build.
+> * **The check with Comparator.** `Check/Challenge.lean` states the result shown on the first
+>   page of the text, with `sorry` in place of the proof, and depends on Mathlib alone.
+>   `Check/Solution.lean` proves the same statement from the library. The workflow
+>   `.github/workflows/comparator.yml` runs `lake comparator --paranoid` on the two, in a sandbox,
+>   and the badge below shows its outcome.
 > * **The independent check is not in this repository.** The folder `IndependentCheck/`, the
->   Comparator settings, the workflow and its badge, and the checksums described below belong to
->   an earlier version.
+>   challenges written by two other models, their checksums and the second comparison described
+>   below belong to an earlier version.
 > * **The texts.** `Positive linear system convergence` and `Perron-Frobenius` are drafts under
 >   revision. References below to numbered items of the text ("Theorem 2", "Section 4.9") follow
 >   an earlier numbering.
