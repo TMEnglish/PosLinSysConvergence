@@ -1,0 +1,232 @@
+\documentclass[11pt]{article}
+
+% The Perron--Frobenius theorem: definitions, the statement for nonnegative matrices and its
+% proof, copied from `Perron-Frobenius proof.tex`. The preamble is that of the source.
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+% ---------- theorem-like environments ----------
+% As in the report, each environment has its own counter.
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+% ---------- macros ----------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\T}{\top}
+
+\setlist[enumerate,1]{label=\textup{(\alph*)}, leftmargin=2.2em}
+
+\title{The Perron--Frobenius theorem}
+\author{}
+\date{Draft of 9 December 2026}
+
+\begin{document}
+\maketitle
+
+\section{Definitions}
+
+\begin{definition}[Entrywise order]\label{def:entrywise-order}
+For real vectors $u$ and $v$ of the same size, $u \ge v$ means that $u_i \ge v_i$ for every
+index $i$, and $u \le v$ means $v \ge u$. A real vector $u$ is \emph{nonnegative} if $u \ge 0$,
+\emph{nonzero nonnegative} if $u \ge 0$ and $u \ne 0$, and \emph{positive} if $u_i > 0$ for
+every index $i$. A real matrix is \emph{nonnegative} if each of its entries is nonnegative.
+For a complex vector $z$, $|z|$ is the real vector with entries $|z_i|$.
+\end{definition}
+
+\begin{definition}[Eigenvalues and the spectral radius]\label{def:eigenvalues-and-the-spectral-radius}
+Let $A$ be a real or complex $n \times n$ matrix with $n \ge 1$. A complex number $\lambda$ is
+an \emph{eigenvalue} of $A$ if $Az = \lambda z$ for some nonzero $z \in \C^n$, and such a $z$
+is an \emph{eigenvector of $A$ associated with $\lambda$}. The \emph{spectral radius}
+$\rho(A)$ of $A$ is the largest modulus of an eigenvalue of $A$.
+\end{definition}
+
+\begin{definition}[Maximum norm]\label{def:maximum-norm}
+For a complex vector $u$, $\|u\|_\infty = \max_i |u_i|$. For a complex $n \times n$ matrix
+$B$, $\|B\|_\infty = \max_i \sum_j |B_{ij}|$.
+\end{definition}
+
+\begin{definition}[Metzler matrix]\label{def:metzler-matrix}
+A real $n \times n$ matrix $A$ is a \emph{Metzler matrix} if $A_{ij} \ge 0$ for all indices
+$i$ and $j$ with $i \ne j$.
+\end{definition}
+
+\begin{definition}[Spectral abscissa]\label{def:spectral-abscissa}
+Let $A$ be a real or complex $n \times n$ matrix with $n \ge 1$. The \emph{spectral abscissa}
+$\alpha(A)$ of $A$ is the largest real part of an eigenvalue of $A$.
+\end{definition}
+
+\begin{remark}[Standard facts used without proof]\label{rem:standard-facts-used-without-proof}
+Let $B$ be a complex $n \times n$ matrix with $n \ge 1$.
+\begin{enumerate}
+\item\label{rem:standard-facts-used-without-proof:norm}
+  $\|Bu\|_\infty \le \|B\|_\infty \|u\|_\infty$ for every $u \in \C^n$.
+\item\label{rem:standard-facts-used-without-proof:gelfand}
+  \emph{Gelfand's formula.} $\|B^k\|_\infty^{1/k} \to \rho(B)$ as $k \to \infty$.
+\item\label{rem:standard-facts-used-without-proof:transpose}
+  $B$ and its transpose $B^{\T}$ have the same eigenvalues, so $\rho(B^{\T}) = \rho(B)$.
+\item\label{rem:standard-facts-used-without-proof:minimum}
+  A continuous real function on a nonempty, closed and bounded subset of $\R^n$ attains a
+  minimum.
+\item\label{rem:standard-facts-used-without-proof:injective}
+  An injective linear map from $\R^n$ to $\R^n$ is surjective.
+\end{enumerate}
+\end{remark}
+
+\section{A lemma}
+
+\begin{lemma}[Inverse positivity above the spectral radius]\label{lem:inverse-positivity-above-the-spectral-radius}
+Let $A$ be a nonnegative $n \times n$ real matrix with $n \ge 1$, let $t$ be a real number with
+$t > \rho(A)$, and let $u$ be a vector in $\R^n$ with $tu - Au \ge 0$. Then $u \ge 0$.
+\end{lemma}
+
+\begin{lemma}[Solvability above the spectral radius]\label{lem:solvability-above-the-spectral-radius}
+Let $A$ be a nonnegative $n \times n$ real matrix with $n \ge 1$, and let $t$ be a real number
+with $t > \rho(A)$. Then for every $x \in \R^n$ there is a $u \in \R^n$ with $tu - Au = x$.
+\end{lemma}
+
+\begin{lemma}[A vector stretched by at least the spectral radius]\label{lem:a-vector-stretched-by-at-least-the-spectral-radius}
+Let $A$ be a nonnegative $n \times n$ real matrix with $n \ge 1$. Then there is a nonzero
+nonnegative vector $x$ in $\R^n$ with $Ax \ge \rho(A)\, x$.
+\end{lemma}
+
+\section{The theorem for nonnegative matrices}
+
+\begin{theorem}[Perron--Frobenius for nonnegative matrices]\label{thm:perron-frobenius-for-nonnegative-matrices}
+Let $A$ be a nonnegative $n \times n$ real matrix with $n \ge 1$. Then the spectral radius
+$\rho(A)$ of $A$ is an eigenvalue of $A$, and there is a nonnegative eigenvector of $A$
+associated with $\rho(A)$. In addition, if $A$ has an eigenvalue $\lambda$ with an associated
+positive eigenvector, then $\lambda = \rho(A)$.
+\end{theorem}
+
+\begin{proof}
+\emph{The first two conclusions.} Let $\Delta$ be the set of nonnegative vectors in $\R^n$
+whose entries sum to $1$. No vector in $\Delta$ is zero, so it suffices to find a vector $y$
+in $\Delta$ with $Ay = \rho(A)\, y$: then $\rho(A)$ is an eigenvalue of $A$, and $y$ is a
+nonnegative eigenvector of $A$ associated with $\rho(A)$.
+
+By Lemma~\ref{lem:a-vector-stretched-by-at-least-the-spectral-radius}, let $x$ be a nonzero
+nonnegative vector in $\R^n$ with $Ax \ge \rho(A)\, x$, and put $c = \sum_i x_i$. Then $c > 0$.
+
+\emph{\textup{(i)} Scaled solutions.} Fix an integer $k \ge 1$ and put $t = \rho(A) + 1/k$. By
+Lemma~\ref{lem:solvability-above-the-spectral-radius} there is a $u \in \R^n$ with
+$tu - Au = x$. Since $x \ge 0$,
+Lemma~\ref{lem:inverse-positivity-above-the-spectral-radius} gives $u \ge 0$. Next, put
+$u' = \tfrac{1}{k} u - x$. Then
+\[
+  tu' - Au' = \tfrac{1}{k}(tu - Au) - (tx - Ax) = \tfrac{1}{k} x - tx + Ax
+  = Ax - \rho(A)\, x \ge 0 ,
+\]
+so Lemma~\ref{lem:inverse-positivity-above-the-spectral-radius} gives $u' \ge 0$, that is,
+$u \ge kx$. Consequently $s = \sum_i u_i$ satisfies $s \ge kc > 0$. Put $y^{(k)} = u / s$.
+Then $y^{(k)} \ge 0$ and $\sum_i y^{(k)}_i = 1$, so $y^{(k)}$ belongs to $\Delta$. Moreover,
+\[
+  A y^{(k)} - \rho(A)\, y^{(k)} = \tfrac{1}{s}(Au - tu) + (t - \rho(A))\, y^{(k)}
+  = -\tfrac{1}{s}\, x + \tfrac{1}{k}\, y^{(k)} .
+\]
+Each entry of $y^{(k)}$ lies in $[0, 1]$, and $0 \le x_i / s \le x_i / (kc)$ for every index
+$i$. Hence
+\[
+  \bigl\| A y^{(k)} - \rho(A)\, y^{(k)} \bigr\|_\infty \le \frac{\|x\|_\infty}{kc} + \frac{1}{k}
+  = \frac{C}{k} ,
+  \qquad\text{where } C = 1 + \frac{\|x\|_\infty}{c} \text{ does not depend on } k .
+\]
+
+\emph{\textup{(ii)} A minimizer.} The set $\Delta$ is closed and bounded, and it is nonempty
+because it contains $y^{(1)}$. The function $g$ on $\R^n$ given by
+$g(w) = \|Aw - \rho(A)\, w\|_\infty$ is continuous. By
+Remark~\ref{rem:standard-facts-used-without-proof}\ref{rem:standard-facts-used-without-proof:minimum},
+$g$ attains a minimum on $\Delta$, say at $y \in \Delta$. By (i), for every integer $k \ge 1$
+the vector $y^{(k)}$ belongs to $\Delta$ and $g(y^{(k)}) \le C/k$. Hence $0 \le g(y) \le C/k$
+for every integer $k \ge 1$, which forces $g(y) = 0$. Therefore $Ay = \rho(A)\, y$. As $y$
+belongs to $\Delta$, the first two conclusions follow.
+
+\emph{The third conclusion.} Let $\lambda$ be an eigenvalue of $A$ with an associated positive
+eigenvector $v$. For every index $i$, $\lambda v_i = (Av)_i$ is real and $v_i > 0$, so $\lambda$
+is a real number. Since $\lambda$ is an eigenvalue of $A$,
+$\lambda \le |\lambda| \le \rho(A)$.
+
+For the reverse inequality, let $x$ be a nonzero nonnegative vector in $\R^n$ with
+$Ax \ge \rho(A)\, x$, as provided by
+Lemma~\ref{lem:a-vector-stretched-by-at-least-the-spectral-radius}. Put
+$m = \max_j x_j / v_j$, and let $i$ be an index with $x_i = m\, v_i$. Then $m > 0$ because $x$
+is nonzero nonnegative, and $x_j \le m\, v_j$ for every index $j$. Since the entries of $A$ are
+nonnegative,
+\[
+  \rho(A)\, x_i \le (Ax)_i = \sum_j A_{ij}\, x_j \le m \sum_j A_{ij}\, v_j = m\,(Av)_i
+  = \lambda\, m\, v_i = \lambda\, x_i .
+\]
+Dividing by $x_i = m\, v_i > 0$ gives $\rho(A) \le \lambda$. Hence $\lambda = \rho(A)$.
+\end{proof}
+
+\section{The theorem for Metzler matrices}
+
+\begin{theorem}[Perron--Frobenius for Metzler matrices]\label{thm:perron-frobenius-for-metzler-matrices}
+Let $A$ be a Metzler $n \times n$ real matrix with $n \ge 1$. Then the spectral abscissa
+$\alpha(A)$ of $A$ is an eigenvalue of $A$, and there is a nonnegative eigenvector of $A$
+associated with $\alpha(A)$. In addition, if $A$ has an eigenvalue $\lambda$ with an associated
+positive eigenvector, then $\lambda = \alpha(A)$. Finally, every eigenvalue of $A$ other than
+$\alpha(A)$ has real part strictly less than $\alpha(A)$.
+\end{theorem}
+
+\begin{proof}
+Throughout this proof, $c$ is the real number $\sum_i |A_{ii}|$, $B$ is the real
+$n \times n$ matrix $A + cI$, where $I$ is the $n \times n$ identity matrix, and $r$ is the
+real number $\rho(B) - c$.
+
+\emph{\textup{(i)} The matrix $B$ is nonnegative.} Let $i$ and $j$ be indices. If $i \ne j$,
+then $B_{ij} = A_{ij} \ge 0$ by Definition~\ref{def:metzler-matrix}. If $i = j$, then
+$B_{ii} = A_{ii} + c \ge A_{ii} + |A_{ii}| \ge 0$.
+
+\emph{\textup{(ii)} The shift.} Let $\mu$ be a complex number and let $z \in \C^n$. Since
+$Bz = Az + cz$, the equations $Az = \mu z$ and $Bz = (\mu + c)\, z$ are equivalent.
+
+\emph{\textup{(iii)} An eigenvector.} By (i),
+Theorem~\ref{thm:perron-frobenius-for-nonnegative-matrices} applies to $B$: there is a
+nonnegative eigenvector $y$ of $B$ associated with $\rho(B)$. Thus $y$ is a nonzero
+nonnegative vector in $\R^n$, and $By = \rho(B)\, y = (r + c)\, y$. By (ii), $Ay = ry$.
+
+\emph{\textup{(iv)} The spectral abscissa.} Let $\mu$ be an eigenvalue of $A$. By (ii),
+$\mu + c$ is an eigenvalue of $B$, so $|\mu + c| \le \rho(B)$ by
+Definition~\ref{def:eigenvalues-and-the-spectral-radius}. Since $c$ is real,
+\[
+  \operatorname{Re} \mu + c = \operatorname{Re}(\mu + c) \le |\mu + c| \le \rho(B) ,
+\]
+that is, $\operatorname{Re} \mu \le r$. By (iii), $r$ is an eigenvalue of $A$, and $r$ is its
+own real part. Hence $r$ is the largest real part of an eigenvalue of $A$, that is,
+$\alpha(A) = r$ (Definition~\ref{def:spectral-abscissa}).
+
+\emph{The first two conclusions.} By (iii) and (iv), $y$ is a nonzero nonnegative vector with
+$Ay = \alpha(A)\, y$. Thus $\alpha(A)$ is an eigenvalue of $A$, and $y$ is a nonnegative
+eigenvector of $A$ associated with $\alpha(A)$.
+
+\emph{The third conclusion.} Let $\lambda$ be an eigenvalue of $A$ with an associated positive
+eigenvector $v$. By (ii), $Bv = (\lambda + c)\, v$, so $\lambda + c$ is an eigenvalue of $B$
+with the associated positive eigenvector $v$. By (i) and the third conclusion of
+Theorem~\ref{thm:perron-frobenius-for-nonnegative-matrices}, applied to $B$,
+$\lambda + c = \rho(B)$. Hence $\lambda = r$, and $\lambda = \alpha(A)$ by (iv).
+
+\emph{The fourth conclusion.} By Definition~\ref{def:spectral-abscissa}, every eigenvalue of
+$A$ has real part at most $\alpha(A)$. So it suffices to show that an eigenvalue $\mu$ of $A$
+with $\operatorname{Re} \mu = \alpha(A)$ is equal to $\alpha(A)$. Let $\mu$ be such an
+eigenvalue. Since $c$ is real and $\alpha(A) = r$ by (iv),
+$\operatorname{Re}(\mu + c) = \alpha(A) + c = r + c = \rho(B)$. With the inequalities displayed
+in (iv), this gives
+\[
+  \rho(B) = \operatorname{Re}(\mu + c) \le |\mu + c| \le \rho(B) ,
+\]
+so the real part of $\mu + c$ equals its modulus. A complex number whose real part equals its
+modulus has imaginary part $0$. Hence $\mu + c = \operatorname{Re}(\mu + c) = \rho(B)$, that
+is, $\mu = r = \alpha(A)$.
+\end{proof}
+
+\end{document}

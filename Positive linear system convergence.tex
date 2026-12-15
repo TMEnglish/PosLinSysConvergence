@@ -1,0 +1,1247 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage[breakable]{tcolorbox}
+\usepackage[en-US,calc]{datetime2}
+\DTMsavenow{now}
+\DTMtozulu{now}{znow}
+
+% ---------- LEAN NOTES: packages and macros used only in the section on the Lean formalization
+\usepackage{upquote}
+\usepackage{array}
+% \lean{name} typesets a Lean name; the line may break after a dot or an underscore.
+\DeclareUrlCommand\lean{\urlstyle{tt}}
+% The listings are copied from the Lean files and contain Unicode characters. Each of them is
+% declared here; \LeanChar makes a symbol at least as wide as one typewriter character. The
+% declarations are for pdfLaTeX (Overleaf's default compiler), not for XeLaTeX or LuaLaTeX.
+\newsavebox{\LeanBox}
+\newcommand{\LeanChar}[1]{\leavevmode\sbox{\LeanBox}{\ensuremath{#1}}%
+  \ifdim\wd\LeanBox<\fontdimen2\font
+    \makebox[\fontdimen2\font][c]{\usebox{\LeanBox}}%
+  \else
+    \usebox{\LeanBox}%
+  \fi}
+\DeclareUnicodeCharacter{03B9}{\LeanChar{\iota}}
+\DeclareUnicodeCharacter{03BC}{\LeanChar{\mu}}
+\DeclareUnicodeCharacter{211D}{\LeanChar{\mathbb{R}}}
+\DeclareUnicodeCharacter{2102}{\LeanChar{\mathbb{C}}}
+\DeclareUnicodeCharacter{2200}{\LeanChar{\forall}}
+\DeclareUnicodeCharacter{2203}{\LeanChar{\exists}}
+\DeclareUnicodeCharacter{2208}{\LeanChar{\in}}
+\DeclareUnicodeCharacter{2209}{\LeanChar{\notin}}
+\DeclareUnicodeCharacter{2227}{\LeanChar{\wedge}}
+\DeclareUnicodeCharacter{2264}{\LeanChar{\le}}
+\DeclareUnicodeCharacter{2260}{\LeanChar{\ne}}
+\DeclareUnicodeCharacter{2192}{\LeanChar{\to}}
+\DeclareUnicodeCharacter{2211}{\LeanChar{\Sigma}}
+\DeclareUnicodeCharacter{2022}{\LeanChar{\bullet}}
+\DeclareUnicodeCharacter{207B}{\LeanChar{{}^{-}}}
+\DeclareUnicodeCharacter{00B9}{\LeanChar{{}^{1}}}
+\DeclareUnicodeCharacter{1D65}{\LeanChar{{}_{v}}}
+\DeclareUnicodeCharacter{2080}{\LeanChar{{}_{0}}}
+\DeclareUnicodeCharacter{1D4DD}{\LeanChar{\mathcal{N}}}
+% ---------- end of the LEAN NOTES block ----------
+
+% ---------- theorem-like environments ----------
+% The author prefers that each environment have its own counter.
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{example}{Example}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+% ---------- macros ----------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\T}{\top}
+\renewcommand{\Re}{\operatorname{Re}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\cbar}{\bar{c}}
+% A \gnz 0 means: A >= 0 and A is not zero. To use another sign, change this line only.
+\newcommand{\gnz}{\gneq}
+
+% Support of a vector
+\DeclareMathOperator{\supp}{supp}
+
+\setlist[enumerate,1]{label=\textup{(\alph*)}, leftmargin=2.2em}
+
+\title{Convergence of the normalized solution \\ of the positive linear system $\dot{x} = Mx$}
+\author{Thomas M. English\footnote{Under direction and supervision by the author, Claude Fable 5.2 (Anthropic) assisted greatly. The author takes full responsibility for the body of this report (appendices excepted). Correspondence: Tom.English.PhD@gmail.com}}
+\date{\DTMusedate{znow}, \DTMtwodigits{\DTMfetchhour{znow}}:\DTMtwodigits{\DTMfetchminute{znow}}~UTC}
+
+
+\begin{document}
+\maketitle
+\begin{abstract}
+\noindent
+Let $M$ be a Metzler matrix, and let $x(t)$ be the solution of $\dot{x} = Mx$ from a nonzero, nonnegative real initial state $x(0) .$
+We prove that the normalized solution
+$x(t)/\sum_i x_i(t)$ converges to a nonnegative real eigenvector of $M$, without assuming irreducibility.
+Furthermore, we use Lean~4 tools to formalize and mechanically validate the proof.
+Extensive literature searches have not uncovered a prior proof of the result.
+\end{abstract}
+
+\vfill
+\begin{tcolorbox}[colback=white, left=2mm, right=2mm,
+    fontupper=\fontsize{10.4pt}{12.7pt}\selectfont,
+    title={Lean formalization of the \emph{Metzler matrix} definition and the convergence result}]
+\begin{definition}[Metzler matrix]\label{def:metzler-matrix}
+$A \in \R^{n \times n}$ is a \emph{Metzler matrix} if $A_{ij} \ge 0$ holds for all $i \ne j$.
+\end{definition}
+\begin{verbatim}
+variable {ι : Type*}
+def IsMetzler (M : Matrix ι ι ℝ) : Prop :=
+  ∀ i j, i ≠ j → 0 ≤ M i j
+\end{verbatim}
+
+\vskip 10pt
+
+
+\begin{proposition}[Positivity and convergence] \label{prop:positivity-and-convergence}
+Suppose that $M$ is an $n \times n$ Metzler matrix,
+and that $x(t) \in \R^n$ has derivative
+$\dot{x}(t) = M x(t)$ for all $t \in \R.$
+Suppose also that $x(0)$ is nonzero and nonnegative.
+It follows that
+\begin{enumerate}
+\item $x(t) = e^{Mt} x(0)$ is nonzero and nonnegative real for all $t \ge 0,$ and
+\item $\lim_{t \to \infty} \frac{x(t)}{\sum_{i=1}^n x_i(t)} = p$, where $p$ is a nonnegative real 
+eigenvector of $M$.
+\end{enumerate}
+\end{proposition}
+
+%\hrule
+
+\begin{verbatim}
+open Matrix NormedSpace Filter Topology
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+theorem main_theorem (M : Matrix ι ι ℝ) (hM : IsMetzler M) (x : ℝ → ι → ℝ)
+    (hx : ∀ t : ℝ, HasDerivAt x (M *ᵥ x t) t)
+    (h0 : ∀ i, 0 ≤ x 0 i) (hne : x 0 ≠ 0) :
+    (∀ t : ℝ, 0 ≤ t → x t = exp (t • M) *ᵥ x 0 ∧ (∀ i, 0 ≤ x t i) ∧ x t ≠ 0) ∧
+    ∃ p : ι → ℝ,
+      Tendsto (fun t : ℝ => (∑ i, x t i)⁻¹ • x t) atTop (𝓝 p) ∧
+        (∀ i, 0 ≤ p i) ∧ p ≠ 0 ∧ ∃ μ : ℝ, M *ᵥ p = μ • p 
+\end{verbatim}
+
+%\noindent
+%The Lean code for $\mathtt{main\_theorem}$ is parsed and explained in Section~\ref{sec:lean:main}.
+\end{tcolorbox}
+
+
+% =====================================================================
+\section{Understanding the Lean formalization}\label{sec:understanding-lean}
+% =====================================================================
+
+
+\subsection{The definition of a Metzler matrix}\label{sec:lean:definition-of-a-metzler-matrix}
+This subsection goes through the Lean definition that accompanies Definition~\ref{def:metzler-matrix}, piece by piece, and says how each piece is read.
+The definition is that of \lean{IsMetzler} in the file \lean{Defs.lean}.
+There it lies in the namespace \lean{PosLinearSys}, so its full name is \lean{PosLinearSys.IsMetzler}.
+
+\paragraph{The shape of the definition.}
+A Lean definition has the form
+\begin{verbatim}
+def name (argument) : type := value
+\end{verbatim}
+Here the name is \verb|IsMetzler|, the argument is a matrix \verb|M|, and the type is \verb|Prop|, the type of propositions.
+So \verb|IsMetzler M| is a proposition about the matrix \verb|M|, which may be true or false, and the value after \verb|:=| says which proposition it is.
+Where the statement of the main theorem has \verb|(hM : IsMetzler M)|, it assumes that this proposition is true.
+
+\paragraph{The context.}
+\begin{verbatim}
+variable {ι : Type*}
+\end{verbatim}
+This line introduces the type \verb|ι| of the indices of the rows and the columns of a matrix.
+It may be any type.
+The braces mean that \verb|ι| is not named when \verb|IsMetzler| is used: Lean finds it from the matrix.
+
+\paragraph{The argument.}
+\begin{verbatim}
+(M : Matrix ι ι ℝ)
+\end{verbatim}
+\verb|Matrix ι ι ℝ| is the type of the real matrices with rows and columns indexed by \verb|ι|.
+The rows and the columns have the same type of indices, so the matrix is square.
+With $n$ the number of elements of \verb|ι|, these are the matrices of $\R^{n \times n}$, and \verb|M| is the $A$ of Definition~\ref{def:metzler-matrix}.
+The Lean definition does not ask that \verb|ι| have finitely many elements.
+That is asked only in the context of the main theorem (Section~\ref{sec:lean:main}).
+
+\paragraph{The proposition.}
+\begin{verbatim}
+∀ i j, i ≠ j → 0 ≤ M i j
+\end{verbatim}
+\verb|M i j| is the entry $M_{ij}$: Lean writes the application of a function without parentheses, and a matrix is applied to the index of a row and the index of a column.
+\verb|∀ i j,| is ``for all indices $i$ and $j$'', and the arrow is ``implies''.
+So the proposition is that for all $i$ and $j$, if $i \ne j$ then $0 \le M_{ij}$.
+This is the condition of Definition~\ref{def:metzler-matrix}, that $M_{ij} \ge 0$ holds for all $i \ne j$.
+
+\subsection{The main theorem}\label{sec:lean:main}
+This subsection goes through the Lean statement that accompanies Proposition~\ref{prop:positivity-and-convergence}, piece by piece, and says how each piece is read.
+The statement is that of \lean{main_theorem} in the file \lean{Main.lean}.
+There it lies in the namespace \lean{PosLinearSys}, so its full name is \lean{PosLinearSys.main_theorem}.
+Likewise, the full name of \lean{IsMetzler}, which is defined in the file \lean{Defs.lean}, is \lean{PosLinearSys.IsMetzler}.
+In the file, the statement is followed by \verb|:= by| and the proof.
+
+
+\begin{table}[htbp]
+\centering
+\caption{Key to Lean expressions in the formalization}
+  \label{tab:lean-math}
+\begin{tabular}{ll}
+Lean & Proposition~\ref{prop:positivity-and-convergence} \\
+\hline
+\verb|x t i| & $x_i(t)$ \\
+\verb|M *ᵥ x t| & $M x(t)$ \\
+\verb|HasDerivAt x (M *ᵥ x t) t| & $\dot{x}(t) = M x(t)$ \\
+\verb|exp (t • M) *ᵥ x 0| & $e^{Mt} x(0)$ \\
+\verb|∀ i, 0 ≤ x t i| & $x(t)$ is nonnegative \\
+\verb|x t ≠ 0| & $x(t)$ is nonzero \\
+\verb|(∑ i, x t i)⁻¹ • x t| & $x(t) / \sum_{i=1}^n x_i(t)$ \\
+\verb|Tendsto f atTop (𝓝 p)| & $\lim_{t \to \infty} f(t) = p$ \\
+\verb|p ≠ 0 ∧ ∃ μ : ℝ, M *ᵥ p = μ • p| & $p$ is an eigenvector of $M$
+\end{tabular}
+\end{table}
+
+
+\paragraph{The shape of the statement.}
+A Lean theorem has the form
+\begin{verbatim}
+theorem name (given) ... (given) : conclusion
+\end{verbatim}
+Each item in parentheses before the conclusion is something given, written \verb|(name : type)|.
+Two of the items are objects: \verb|M| is a matrix, and \verb|x| is a function.
+The other four are assumptions: \verb|hM|, \verb|hx|, \verb|h0| and \verb|hne| are names, and what follows the colon after each name is the fact assumed.
+The colon that separates what is given from what is concluded is the one after \verb|(hne : x 0 ≠ 0)|.
+The conclusion has the form \verb|(...) ∧ ∃ p : ι → ℝ, ...|, where \verb|∧| is ``and''.
+Its two parts are the two conclusions of Proposition~\ref{prop:positivity-and-convergence}.
+
+\paragraph{The context.}
+\begin{verbatim}
+open Matrix NormedSpace Filter Topology
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+\end{verbatim}
+The first line allows short names and notation to be used: \verb|Matrix| is opened for \verb|*ᵥ|, \verb|NormedSpace| for \verb|exp|, \verb|Filter| for \verb|Tendsto| and \verb|atTop|, and \verb|Topology| for \verb|𝓝|.
+The second line introduces the type \verb|ι| of the indices of vectors and matrices.
+A vector is a function of type \verb|ι → ℝ|, which assigns a real number to each index.
+\verb|Matrix ι ι ℝ| is the type of the real matrices with rows and columns indexed by \verb|ι|, and \verb|M i j| is the entry $M_{ij}$.
+\verb|[Fintype ι]| says that \verb|ι| has finitely many elements.
+With $n$ the number of elements of \verb|ι|, the vectors are those of $\R^n$ and the matrices are the real $n \times n$ matrices.
+\verb|[DecidableEq ι]| says that it can be decided whether two indices are equal.
+Mathlib asks for it in order to define the identity matrix, on which the powers of a matrix, and hence the exponential of a matrix, depend.
+It does not restrict \verb|ι|: in Lean's classical logic, equality is decidable in every type.
+
+The type \verb|ι| may be empty, which is the case $n = 0$.
+Then the only vector is the zero vector, the assumption \verb|hne| cannot hold, and the theorem says nothing.
+The same is true of Proposition~\ref{prop:positivity-and-convergence} with $n = 0$.
+
+\paragraph{What is given.}
+\begin{verbatim}
+(M : Matrix ι ι ℝ) (hM : IsMetzler M)
+\end{verbatim}
+$M$ is a real square matrix, and \verb|hM| is the assumption that $M$ is a Metzler matrix (Definition~\ref{def:metzler-matrix}).
+\begin{verbatim}
+(x : ℝ → ι → ℝ)
+\end{verbatim}
+$x$ is a function that takes each real number $t$ to a vector.
+Lean writes the application of a function without parentheses: \verb|x t| is $x(t)$, and \verb|x t i| is $x_i(t)$.
+The function is defined at every real $t$, negative $t$ included.
+\begin{verbatim}
+(hx : ∀ t : ℝ, HasDerivAt x (M *ᵥ x t) t)
+\end{verbatim}
+\verb|HasDerivAt f v t| is Mathlib's way of saying that the function \verb|f| of a real variable has the derivative \verb|v| at \verb|t|, that is, $f(t') = f(t) + (t' - t)\,v + o(t' - t)$ as $t' \to t$.
+This is the ordinary two-sided derivative.
+For a function with vectors as values, it amounts to each entry of the function having as its derivative the corresponding entry of \verb|v|.
+\verb|M *ᵥ x t| is the product $M x(t)$ of the matrix and the vector.
+(The application of a function comes before any other operation, so this is read \verb|M *ᵥ (x t)|.)
+Thus \verb|hx| is the assumption that $\dot{x}(t) = M x(t)$ for all $t \in \R$.
+\begin{verbatim}
+(h0 : ∀ i, 0 ≤ x 0 i) (hne : x 0 ≠ 0)
+\end{verbatim}
+\verb|h0| is the assumption that every entry of $x(0)$ is nonnegative, and \verb|hne| is the assumption that $x(0)$ is not the zero vector.
+In \verb|x 0 ≠ 0|, the first \verb|0| is the time $0$ and the second is the zero vector: Lean reads a numeral according to the type that its place requires.
+
+\paragraph{What is concluded.}
+\begin{verbatim}
+(∀ t : ℝ, 0 ≤ t → x t = exp (t • M) *ᵥ x 0 ∧ (∀ i, 0 ≤ x t i) ∧ x t ≠ 0)
+\end{verbatim}
+For every real $t$, if $0 \le t$ then three things hold.
+(The arrow is ``implies'', and what it implies extends to the closing parenthesis.)
+The first is that $x(t) = e^{Mt} x(0)$.
+Here \verb|t • M| is the matrix $M$ multiplied by the scalar $t$, and \verb|exp| is Mathlib's \lean{NormedSpace.exp}, the sum of the exponential series $\sum_{k \ge 0} A^k / k!$, applied to the matrix $A = tM$.
+As before, the application of a function comes first: the right-hand side is read \verb|(exp (t • M)) *ᵥ (x 0)|.
+The second is that every entry of $x(t)$ is nonnegative.
+The third is that $x(t)$ is not the zero vector.
+This is the first conclusion of Proposition~\ref{prop:positivity-and-convergence}.
+\begin{verbatim}
+∃ p : ι → ℝ,
+  Tendsto (fun t : ℝ => (∑ i, x t i)⁻¹ • x t) atTop (𝓝 p) ∧
+    (∀ i, 0 ≤ p i) ∧ p ≠ 0 ∧ ∃ μ : ℝ, M *ᵥ p = μ • p
+\end{verbatim}
+There is a vector $p$ for which four things hold.
+This $p$ is the $p$ of Proposition~\ref{prop:positivity-and-convergence}.
+
+The first of the four is the limit.
+\verb|fun t : ℝ => ...| is the function that takes a real number $t$ to the value of the expression after the arrow.
+In that expression, \verb|∑ i, x t i| is the sum of $x_i(t)$ over all indices $i$, the superscript is the reciprocal, and \verb|•| multiplies the vector \verb|x t| by that reciprocal.
+So the function is $t \mapsto x(t) / \sum_i x_i(t)$.
+\verb|Tendsto f atTop (𝓝 p)| says that $f(t)$ tends to $p$ as $t \to \infty$: for every neighborhood $U$ of $p$ there is a $T$ such that $f(t) \in U$ for all $t \ge T$.
+(\verb|atTop| stands for ``as the argument grows without bound'' and \verb|𝓝 p| for the neighborhoods of $p$.)
+For vectors this is convergence of each entry.
+Lean says that there is a $p$ to which the function tends, where Proposition~\ref{prop:positivity-and-convergence} says that the limit is equal to $p$.
+The two say the same, because a function has at most one limit.
+
+The other three of the four are that every entry of $p$ is nonnegative, that $p$ is not the zero vector, and that $M p = \mu p$ for some real number $\mu$.
+The last two together say that $p$ is an eigenvector of $M$.
+This is the second conclusion of Proposition~\ref{prop:positivity-and-convergence}.
+
+\subsection{What Mathlib supplies}\label{sec:lean:mathlib}
+
+\subsection{What has been checked, and what has not}\label{sec:lean:checked}
+
+
+% =====================================================================
+\section{Setting and main result}\label{sec:setting}
+% =====================================================================
+
+\paragraph{Notation.}
+For a real vector or matrix $A$: $A \ge 0$ means that every entry of $A$ is nonnegative;
+$A \gnz 0$ means that $A \ge 0$ and $A \ne 0$; and $A \gg 0$ means that every entry of $A$ is
+positive. The entry of a matrix $A$ in row $i$ and column $j$ is $A_{ij}$, also written
+$(A)_{ij}$. $I$ is the identity matrix, $\one$ is the column vector of ones, and $e_j$ is the
+$j$th standard basis vector, each of the appropriate dimension. Let $R$ be a nonempty subset of
+$\{1,\dots,n\}$, with elements $r_1 < r_2 < \dots < r_m$. For a vector $x \in \R^n$,
+$x_R \in \R^m$ is the vector with entries $(x_R)_a = x_{r_a}$; for a matrix
+$M \in \R^{n \times n}$, $M_{RR} \in \R^{m \times m}$ is the matrix with entries
+$(M_{RR})_{ab} = M_{r_a r_b}$. $\Re\lambda$ is the real part of the complex number $\lambda$.
+
+\paragraph{Terms and conventions.}
+
+Let $A$ be a complex $n \times n$ matrix; a real matrix is a special case. A complex number
+$\lambda$ is an \emph{eigenvalue} of $A$ if $Av = \lambda v$ for some nonzero vector
+$v \in \C^n$, and every such $v$ is an \emph{eigenvector} of $A$ for the eigenvalue $\lambda$.
+The \emph{algebraic multiplicity} of an eigenvalue $\lambda$ of $A$ is its multiplicity as a root
+of the characteristic polynomial $\det(zI - A)$, a polynomial in the variable $z$.
+
+Let $A$ be a real $n \times n$ matrix. A \emph{solution of $\dot{x} = Ax$} is a differentiable
+function $x \colon [0,\infty) \to \R^n$ such that $\dot{x}(t) = A x(t)$ for every $t \ge 0$; at
+$t = 0$ the derivative is the derivative from the right. The vector $x(0)$ is the
+\emph{initial state} of the solution.
+
+A power with exponent $0$ has the value $1$ whatever its base: $t^{0} = 1$ for every number $t$,
+the number $0$ included, and $A^{0} = I$ for every square matrix $A$, the zero matrix included.
+
+\begin{definition}[Reachability]\label{def:reachability}
+Let $M$ be a real $n \times n$ matrix, and let $i, j \in \{1,\dots,n\}$. There is an \emph{arc}
+from $j$ to $i$ in $M$ if $i \ne j$ and $M_{ij} > 0$. The index $i$ is \emph{reachable from} $j$
+in $M$ if $i = j$, or if there are an integer $r \ge 1$ and indices
+$j = i_0, i_1, \dots, i_r = i$ with an arc from $i_{s-1}$ to $i_s$ in $M$ for each
+$s = 1,\dots,r$.
+
+For any vector $x_0 \gnz 0$ in $\R^n\!,$ the \emph{reachable set} of $M$ from $x_0$ is 
+$$R_M(x_0) = \{\, i : i \text{ is reachable in $M$ from some } j \in \supp(x_0) \,\},$$
+where $\supp(x_0) = \{ j : (x_0)_j > 0 \}$ is the \emph{support} of $x_0.$
+The support is nonempty because $x_0 \gnz 0$ has at least one positive component.
+Furthermore, $\supp(x_0) \subseteq R$ holds because every index is
+reachable from itself. 
+\end{definition}
+
+%\paragraph{On the significance of reachability.} 
+\begin{remark}[Significance of reachability]\label{rem:significance-of-reachability}
+In what follows, the reachable set $R = R_M(x(0))$ indexes the components of the state vector $x(t)$ in the system $\dot{x} = M x,$ $M$ Metzler, that are positive at all times $t > 0.$ 
+The components indexed by  $i \notin R \supseteq \supp(x(0))$ are zero at time $t=0,$
+ and remain zero for all $t \geq 0.$
+Thus the reduced system $\dot{x}_R = M_{\!RR} \: x_{\!R}$ expresses the derivatives of the components of the state $x$ that are not constantly equal to zero.
+\end{remark}
+
+
+
+% FORMER MAIN THEOREM: tag changed from thm:main to thm:former-main on 2026-12-03.
+\begin{theorem}[Former main]\label{thm:former-main}
+Let $M$ be an $n \times n$ Metzler matrix, and let $x$ be a solution of $\dot{x} = Mx$ whose
+initial state satisfies $x(0) \gnz 0$. Let $R$ be the reachable set and $B$ the reduced matrix
+of $M$ and $x(0)$. Then:
+\begin{enumerate}
+  \item\label{thm:former-main:support} For every $t > 0$ and every $i \in R$, $x_i(t) > 0$. For every
+        $t \ge 0$ and every $i \notin R$, $x_i(t) = 0$. The total
+        \[
+          W(t) = \sum_{i=1}^n x_i(t) = \one^\T x(t)
+        \]
+        satisfies $W(t) > 0$ for every $t \ge 0$.
+  \item\label{thm:former-main:mu} The number
+        $\mu = \max\{\, \Re\lambda : \lambda \text{ is an eigenvalue of } B \,\}$
+        is itself an eigenvalue of $B$.
+  \item\label{thm:former-main:limit} For $t \ge 0$ let $p(t) = x(t)/W(t)$, the \emph{normalized
+        solution}; the quotient is defined because $W(t) > 0$
+        by~\ref{thm:former-main:support}. The limit $p^* = \lim_{t \to \infty} p(t)$ exists, and
+        \[
+          p^* \ge 0, \qquad \one^\T p^* = 1, \qquad p^*_i = 0 \ \text{ for } i \notin R,
+          \qquad M p^* = \mu\, p^* .
+        \]
+        In particular $\mu$ is an eigenvalue of $M$, with the nonnegative eigenvector $p^*$.
+\end{enumerate}
+\end{theorem}
+
+The eigenvalue $\mu$ belongs to the reduced matrix $B$. It need not be the eigenvalue of $M$ with
+the largest real part (Example~\ref{ex:the-reduction-to-r-is-needed}).
+
+\paragraph{Remark on biological modeling.}
+If $x_i$ is the abundance of type $i$, then $W$ is the total population and $p$ is the vector of
+type frequencies. An arc from $j$ to $i$ means that type $j$ contributes directly to the growth
+of type $i$.
+
+% =====================================================================
+\section{Background}\label{sec:background}
+% =====================================================================
+
+The proof of Theorem~\ref{thm:former-main} uses four lemmas. The first collects standard facts about the
+matrix exponential and is stated without proof.
+
+\begin{lemma}[The matrix exponential]\label{lem:the-matrix-exponential}
+For a real or complex square matrix $A$ and real $t$, the series
+$e^{At} = \sum_{k=0}^{\infty} \frac{t^k}{k!} A^k$ converges, and:
+\begin{enumerate}
+  \item\label{lem:the-matrix-exponential:ode} $\frac{d}{dt} e^{At} = A e^{At}$ for every real $t$, and
+        $e^{A \cdot 0} = I$.
+  \item\label{lem:the-matrix-exponential:unique} If $A$ is real and $x$ is a solution of $\dot{x} = Ax$, then
+        $x(t) = e^{At} x(0)$ for every $t \ge 0$.
+  \item\label{lem:the-matrix-exponential:semigroup} $e^{A(s+t)} = e^{As} e^{At}$ for all real $s$, $t$.
+  \item\label{lem:the-matrix-exponential:shift} $e^{(A + cI)t} = e^{ct} e^{At}$ for every scalar $c \in \C$.
+  \item\label{lem:the-matrix-exponential:eig} If $Au = \lambda u$ for a complex number $\lambda$ and a complex
+        vector $u$, then $e^{At} u = e^{\lambda t} u$.
+\end{enumerate}
+\end{lemma}
+
+\begin{lemma}[The sign pattern of $e^{At}$]\label{lem:the-sign-pattern-of-e-at}
+Let $A$ be an $n \times n$ Metzler matrix.
+\begin{enumerate}
+  \item\label{lem:the-sign-pattern-of-e-at:nonneg} $e^{At} \ge 0$ for every $t \ge 0$.
+  \item\label{lem:the-sign-pattern-of-e-at:reach} For all $i, j \in \{1,\dots,n\}$,
+        \begin{equation}\label{eq:pattern}
+          \begin{aligned}
+            (e^{At})_{ij} &> 0 \ \text{ for every } t > 0, &&
+              \text{if $i$ is reachable from $j$ in $A$;}\\
+            (e^{At})_{ij} &= 0 \ \text{ for every } t \ge 0, &&
+              \text{if $i$ is not reachable from $j$ in $A$.}
+          \end{aligned}
+        \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Choose $c \ge 0$ with $P = A + cI \ge 0$; for instance $c = \max_i |A_{ii}|$. By
+Lemma~\ref{lem:the-matrix-exponential}\ref{lem:the-matrix-exponential:shift},
+\[
+  e^{At} = e^{-ct} e^{Pt} = e^{-ct} \sum_{k=0}^{\infty} \frac{t^{k}}{k!} P^{k} .
+\]
+Every power $P^k$ is a nonnegative matrix, so $e^{At} \ge 0$ for $t \ge 0$. This
+is~\ref{lem:the-sign-pattern-of-e-at:nonneg}. Moreover, for $t > 0$
+the $(i,j)$ entry of $e^{At}$ is positive if $(P^k)_{ij} > 0$ for at least one $k \ge 0$, and it is
+zero for all $t \ge 0$ if $(P^k)_{ij} = 0$ for every $k \ge 0$. So~\ref{lem:the-sign-pattern-of-e-at:reach}
+follows once it is shown that $(P^k)_{ij} > 0$ for at least one $k \ge 0$ exactly when $i$ is
+reachable from $j$ in $A$.
+
+For $k = 0$, the entry $(P^0)_{ij} = (I)_{ij}$ is positive exactly when $i = j$.
+For $k \ge 1$, the entry $(P^k)_{ij}$ is the sum, over all sequences of indices $j = i_0, i_1, \dots, i_k = i$,
+of the products
+\[
+  P_{i_k i_{k-1}} \cdots P_{i_2 i_1} P_{i_1 i_0} .
+\]
+These products are nonnegative, so the sum is positive exactly when some sequence has every factor
+positive. In such a sequence each step
+either stays put ($i_s = i_{s-1}$, a diagonal entry of $P$) or follows an arc
+($i_s \ne i_{s-1}$ and $A_{i_s i_{s-1}} > 0$, since $P$ and $A$ have the same off-diagonal
+entries). Deleting the steps that stay put shows that $i$ is reachable from $j$. Conversely, if $i$
+is reachable from $j$ along $k \ge 1$ arcs then $(P^k)_{ij} > 0$, and the case $i = j$ is covered by
+$P^0 = I$.
+\end{proof}
+
+\begin{lemma}[Entries of the matrix exponential]\label{lem:entries-of-the-matrix-exponential}
+Let $A$ be a real or complex $m \times m$ matrix, let $\lambda_1, \dots, \lambda_r \in \C$ be the
+eigenvalues of $A$, each listed once, and let $m_\ell$ be the algebraic multiplicity of
+$\lambda_\ell$. Then there are constant matrices $C_{\ell,j} \in \C^{m \times m}$, for
+$\ell = 1, \dots, r$ and $j = 0, \dots, m_\ell - 1$, such that, for all real $t$,
+\begin{equation}\label{eq:modes}
+  e^{At} = \sum_{\ell=1}^{r} \sum_{j=0}^{m_\ell - 1} t^{j} e^{\lambda_\ell t}\, C_{\ell,j} .
+\end{equation}
+\end{lemma}
+
+In words: every entry of $e^{At}$ is a finite sum of terms $c\, t^{j} e^{\lambda t}$, with
+$\lambda$ an eigenvalue of $A$ and $j$ smaller than the algebraic multiplicity of $\lambda$.
+
+\begin{proof}
+For $\lambda \in \C$ let
+\[
+  G_\lambda = \{\, v \in \C^{m} : (A - \lambda I)^{k} v = 0 \text{ for some } k \ge 0 \,\}
+\]
+be the \emph{generalized eigenspace} of $\lambda$. It is a subspace of $\C^{m}$ that $A$ maps into
+itself, and it is not $\{0\}$ exactly when $\lambda$ is an eigenvalue of $A$. The proof uses two
+standard facts about generalized eigenspaces
+% NOTE: Chapter 8 of this edition ("Operators on Complex Vector Spaces") treats generalized
+% eigenspaces. (As far as I know, the book defines the multiplicity of an eigenvalue as the
+% dimension of its generalized eigenspace and identifies the resulting characteristic polynomial
+% with det(zI - A) in a later chapter.) The book itself was not inspected, hence "see, e.g.".
+(see, e.g., \cite[Chapter~8]{Axler}):
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item every vector of $\C^{m}$ is a sum $v_1 + \dots + v_r$ with $v_\ell \in G_{\lambda_\ell}$
+        for each $\ell$;
+  \item the dimension of $G_{\lambda_\ell}$ is the algebraic multiplicity $m_\ell$, that is, the
+        multiplicity of $\lambda_\ell$ as a root of the characteristic polynomial of $A$.
+\end{enumerate}
+
+\emph{The power $m_\ell$ of $A - \lambda_\ell I$ vanishes on $G_{\lambda_\ell}$.} The matrix
+$N = A - \lambda_\ell I$ maps $G_{\lambda_\ell}$ into itself, and some power of $N$ vanishes on
+$G_{\lambda_\ell}$: take a power that kills every vector of a basis. So the restriction of $N$ to
+$G_{\lambda_\ell}$ is nilpotent. Its characteristic polynomial is therefore $z^{d}$, where $d$ is
+the dimension of $G_{\lambda_\ell}$, and by the Cayley--Hamilton theorem $N^{d}$ vanishes on
+$G_{\lambda_\ell}$. By (ii), $d = m_\ell$. Hence
+\begin{equation*}\tag{$\ast$}\label{eq:nilpotent}
+  (A - \lambda_\ell I)^{m_\ell}\, v = 0 \qquad \text{for every } v \in G_{\lambda_\ell} .
+\end{equation*}
+
+\emph{The exponential on $G_{\lambda_\ell}$.} Let $v \in G_{\lambda_\ell}$. By
+Lemma~\ref{lem:the-matrix-exponential}\ref{lem:the-matrix-exponential:shift}, $e^{At} = e^{\lambda_\ell t}\, e^{(A - \lambda_\ell I)t}$.
+Apply the series for $e^{(A - \lambda_\ell I)t}$ to $v$; by \eqref{eq:nilpotent} the terms with
+$j \ge m_\ell$ vanish, so
+\[
+  e^{At} v = e^{\lambda_\ell t} \sum_{j=0}^{m_\ell - 1} \frac{t^{j}}{j!}\, (A - \lambda_\ell I)^{j} v .
+\]
+
+\emph{The columns of $e^{At}$.} By (i), write the $b$th standard basis vector as
+$e_b = v_{b,1} + \dots + v_{b,r}$ with $v_{b,\ell} \in G_{\lambda_\ell}$. The $b$th column of
+$e^{At}$ is
+\[
+  e^{At} e_b = \sum_{\ell=1}^{r} \sum_{j=0}^{m_\ell - 1} t^{j} e^{\lambda_\ell t}\,
+  \frac{1}{j!}\, (A - \lambda_\ell I)^{j} v_{b,\ell} .
+\]
+This is \eqref{eq:modes}, with $C_{\ell,j}$ the matrix whose $b$th column is
+$\frac{1}{j!} (A - \lambda_\ell I)^{j} v_{b,\ell}$, for $b = 1, \dots, m$.
+\end{proof}
+
+For example, $A = \begin{bmatrix} 1 & 1 \\ 0 & 1 \end{bmatrix}$ gives
+$e^{At} = \begin{bmatrix} e^{t} & t e^{t} \\ 0 & e^{t} \end{bmatrix}$. Powers of $t$ occur only
+when a repeated eigenvalue has too few independent eigenvectors; if $A$ is diagonalizable, only
+$j = 0$ occurs.
+
+\begin{lemma}[Perron--Frobenius for Metzler matrices]\label{lem:perron-frobenius-for-metzler-matrices}
+Let $B$ be an $m \times m$ Metzler matrix with $m \ge 1$, and let $\mu$ be the largest real part
+of an eigenvalue of $B$. Then
+$\mu$ is an eigenvalue of $B$, and every eigenvalue $\lambda \ne \mu$ of $B$ satisfies
+$\Re\lambda < \mu$.
+\end{lemma}
+
+\begin{proof}
+For real vectors $u$ and $v$, $u \ge v$ means $u - v \ge 0$, and $u \le 0$ means $-u \ge 0$. For
+a complex vector $z$, $|z|$ is the real vector with entries $|z_i|$.
+
+\emph{\textup{(i)} Inverse positivity.} Let $A$ be a Metzler matrix all of whose eigenvalues have
+negative real part, and let $d$ be a real vector with $Ad \le 0$. Then $d \ge 0$.
+
+To see this, put $\psi(t) = e^{At} d$. Since $A$ commutes with $e^{At}$,
+Lemma~\ref{lem:the-matrix-exponential}\ref{lem:the-matrix-exponential:ode} gives $\dot{\psi}(t) = e^{At} A d$, and by
+Lemma~\ref{lem:the-sign-pattern-of-e-at}\ref{lem:the-sign-pattern-of-e-at:nonneg} this vector is
+$\le 0$ for $t \ge 0$. So every entry of $\psi$ is nonincreasing on $[0, \infty)$. By
+Lemma~\ref{lem:entries-of-the-matrix-exponential}, every entry of $e^{At}$ is a sum of terms $a\, t^{j} e^{\lambda t}$ with
+$\Re\lambda < 0$. Each such term tends to $0$ as $t \to \infty$, because its modulus is
+$|a|\, t^{j} e^{(\Re\lambda) t}$ and exponential decay beats any power of $t$. Hence
+$\psi(t) \to 0$. A nonincreasing function on $[0, \infty)$ that tends to $0$ is nonnegative, so
+$d = \psi(0) \ge 0$.
+
+\emph{\textup{(ii)} A comparison.} Let $\sigma$ be a real number with $\Re\lambda \le \sigma$ for
+every eigenvalue $\lambda$ of $B$. Suppose that $Bw \ge r w$ for a real number $r$ and a real
+vector $w \gnz 0$. Then $r \le \sigma$.
+
+Suppose instead that $r > \sigma$. The matrix $A = B - rI$ is Metzler, and its eigenvalues are the
+numbers $\lambda - r$ with $\lambda$ an eigenvalue of $B$, so they have negative real part. Also
+$A(-w) = -(Bw - rw) \le 0$. By (i), $-w \ge 0$. With $w \ge 0$ this gives $w = 0$, a
+contradiction.
+
+\emph{\textup{(iii)} Moduli of an eigenvector.} Let $Bz = \lambda z$ with $\lambda \in \C$ and $z$
+a complex vector, and choose $c \ge 0$ with $P = B + cI \ge 0$. Then $Pz = (\lambda + c) z$, so for
+every index $i$
+\[
+  |\lambda + c|\, |z_i| = \Bigl| \sum_{j} P_{ij} z_j \Bigr| \le \sum_{j} P_{ij}\, |z_j|
+  = (B|z|)_i + c\, |z_i| .
+\]
+That is, $B|z| \ge (|\lambda + c| - c)\, |z|$.
+
+\emph{\textup{(iv)} Conclusion.} Let $\lambda$ be an eigenvalue of $B$ with $\Re\lambda = \mu$, and
+let $z$ be an eigenvector of $B$ for $\lambda$. Then $|z| \gnz 0$, so (iii) and (ii), with
+$\sigma = \mu$, $w = |z|$ and $r = |\lambda + c| - c$, give $|\lambda + c| - c \le \mu$. Hence
+\[
+  |\lambda + c| \le \mu + c = \Re(\lambda + c) .
+\]
+A complex number whose modulus is at most its real part is real. So $\lambda$ is real, that is,
+$\lambda = \mu$. By the definition of $\mu$, some eigenvalue of $B$ has real part $\mu$; as
+just shown, it equals $\mu$. So $\mu$ is an eigenvalue of $B$, and it is the only eigenvalue
+with real part $\mu$: every other eigenvalue has real part less than $\mu$.
+\end{proof}
+
+Lemma~\ref{lem:perron-frobenius-for-metzler-matrices} assumes no irreducibility, and the eigenvalue $\mu$ may be repeated. It is the
+form, for Metzler matrices, of the classical theorem that the spectral
+radius of a nonnegative matrix is an eigenvalue of that matrix
+% NOTE: section placement confirmed from the publisher's table of contents, and the number agrees
+% with how other papers cite the 2013 edition; the page itself was not inspected.
+\cite[Theorem~8.3.1]{HJ}. It also follows from that theorem, applied to $P = B + cI$.
+
+% =====================================================================
+\section{Proof of Theorem~\ref{thm:former-main}}\label{sec:proof}
+% =====================================================================
+
+Let $M$, $x$, $R$ and $B$ be as in Theorem~\ref{thm:former-main}, and let $S$ be the support of $x(0)$
+(Definition~\ref{def:reachability}).
+
+\subsection*{Step 1. Only the reachable indices matter}
+
+By Lemma~\ref{lem:the-matrix-exponential}\ref{lem:the-matrix-exponential:unique}, $x(t) = e^{Mt} x(0)$ for every $t \ge 0$. Since
+$x(0) \ge 0$, $x_j(0) = 0$ for $j \notin S$. So, for every $t \ge 0$,
+\[
+  x_i(t) = \sum_{j \in S} (e^{Mt})_{ij}\, x_j(0) ,
+\]
+a sum of nonnegative terms, by Lemma~\ref{lem:the-sign-pattern-of-e-at}\ref{lem:the-sign-pattern-of-e-at:nonneg}. If $i \in R$,
+some $j \in S$ has $i$ reachable from $j$, and by
+\eqref{eq:pattern} the corresponding term is positive for $t > 0$. If $i \notin R$, then $i$ is
+reachable from no $j \in S$, and by \eqref{eq:pattern} every term is zero for every $t \ge 0$.
+Hence
+\begin{equation}\label{eq:support}
+  x_i(t) > 0 \ \text{ for every $t > 0$, if } i \in R;
+  \qquad
+  x_i(t) = 0 \ \text{ for every $t \ge 0$, if } i \notin R .
+\end{equation}
+Three consequences follow.
+
+\begin{itemize}[leftmargin=2em]
+  \item \emph{The total is positive.} $W(0) > 0$ because $x(0) \gnz 0$, and $W(t) > 0$
+        for $t > 0$ by \eqref{eq:support}, because $R$ is not empty. This proves
+        part~\ref{thm:former-main:support} of the theorem.
+  \item \emph{No arc leaves $R$.} If $j \in R$ and $i \notin R$, then
+        \begin{equation}\label{eq:noarc}
+          M_{ij} = 0 .
+        \end{equation}
+        Indeed $M_{ij} \ge 0$, because $M$ is a Metzler matrix and $i \ne j$; and if $M_{ij}$
+        were positive, then $i$ would be reachable from $j$, and hence from an index of $S$.
+  \item \emph{The reduced system.} Put $y(t) = x_R(t)$. For $i \in R$,
+        $\dot{x}_i = \sum_{j} M_{ij} x_j = \sum_{j \in R} M_{ij} x_j$, because $x_j(t) = 0$ for
+        every $t \ge 0$ when $j \notin R$. Hence $y$ is a solution of $\dot{y} = By$. By
+        Lemma~\ref{lem:the-matrix-exponential}\ref{lem:the-matrix-exponential:unique} and \eqref{eq:support},
+        \[
+          y(t) = e^{Bt} y(0) \ \text{ for every } t \ge 0, \qquad y(t) \gg 0 \ \text{ for every } t > 0 .
+        \]
+        The matrix $B$ is Metzler, because its off-diagonal entries are off-diagonal entries of $M$.
+\end{itemize}
+
+\subsection*{Step 2. The leading term of $e^{Bt}$}
+
+The matrix $B$ is Metzler (Step~1) and has $m \ge 1$ rows (Definition~\ref{def:reachability}). Apply
+Lemma~\ref{lem:perron-frobenius-for-metzler-matrices} to $B$. This proves part~\ref{thm:former-main:mu} of the theorem, and shows that
+every eigenvalue $\lambda \ne \mu$ of $B$ has $\Re\lambda < \mu$. Apply Lemma~\ref{lem:entries-of-the-matrix-exponential} to
+$B$. Write $m_\lambda$ for the algebraic multiplicity of an eigenvalue $\lambda$ of $B$, write
+$C_j$ for the coefficient matrix of $t^{j} e^{\mu t}$, and write $C_{\lambda,j}$ for that of
+$t^{j} e^{\lambda t}$ when $\lambda \ne \mu$:
+\begin{equation}\label{eq:expansion}
+  e^{Bt} = \sum_{j=0}^{m_\mu - 1} t^{j} e^{\mu t}\, C_j
+  \;+\; \sum_{\lambda \ne \mu} \sum_{j=0}^{m_\lambda - 1} t^{j} e^{\lambda t}\, C_{\lambda,j} ,
+\end{equation}
+where $\lambda$ runs over the eigenvalues of $B$ other than $\mu$.
+
+\emph{Some $C_j$ is nonzero.} Take $u \ne 0$ with $Bu = \mu u$. By
+Lemma~\ref{lem:the-matrix-exponential}\ref{lem:the-matrix-exponential:eig}, $e^{-\mu t} e^{Bt} u = u$ for all $t$. If every $C_j$ were
+zero, then by \eqref{eq:expansion} each entry of $e^{-\mu t} e^{Bt}$ would be a sum of terms
+$c\, t^{j} e^{(\lambda - \mu)t}$ with $\Re\lambda < \mu$. Each such term tends to $0$ as
+$t \to \infty$, because its modulus is $|c|\, t^{j} e^{-(\mu - \Re\lambda)t}$ and exponential decay
+beats any power of $t$. This would give $u = 0$, a contradiction.
+
+\emph{Definition of $k$ and $L$.} Let $k$ be the largest $j$ with $C_j \ne 0$, and put $L = C_k$.
+Divide \eqref{eq:expansion} by $t^{k} e^{\mu t}$. Every term other than $L$ carries a factor
+$t^{j-k}$ with $j < k$, or a factor $t^{j-k} e^{(\lambda - \mu)t}$ with $\Re\lambda < \mu$; both
+tend to $0$. Therefore
+\begin{equation}\label{eq:L}
+  \lim_{t \to \infty} \frac{e^{Bt}}{t^{k} e^{\mu t}} = L \ne 0 .
+\end{equation}
+The fastest-growing terms of $e^{Bt}$ grow like $t^{k} e^{\mu t}$, and $L$ holds their
+coefficients. Both $k$ and $L$ depend only on $B$.
+
+\subsection*{Step 3. $L$ is nonnegative, and its nonzero columns are eigenvectors}
+
+\emph{\textup{(i)} $L \ge 0$.} By Lemma~\ref{lem:the-sign-pattern-of-e-at}\ref{lem:the-sign-pattern-of-e-at:nonneg}, applied to the
+Metzler matrix $B$, $e^{Bt} \ge 0$ for $t \ge 0$; and
+$t^{k} e^{\mu t} > 0$ for $t > 0$. A limit of nonnegative matrices is nonnegative; in particular
+$L$ is real.
+
+\emph{\textup{(ii)} $BL = \mu L$.} Fix $s > 0$. Since $e^{Bs} e^{Bt} = e^{B(s+t)}$ by
+Lemma~\ref{lem:the-matrix-exponential}\ref{lem:the-matrix-exponential:semigroup},
+\[
+  e^{Bs} \cdot \frac{e^{Bt}}{t^{k} e^{\mu t}}
+  \;=\;
+  \frac{(s+t)^{k} e^{\mu(s+t)}}{t^{k} e^{\mu t}}
+  \cdot
+  \frac{e^{B(s+t)}}{(s+t)^{k} e^{\mu(s+t)}} .
+\]
+Let $t \to \infty$. The left side tends to $e^{Bs} L$ by \eqref{eq:L}. On the right, the first
+factor equals $(1 + s/t)^{k} e^{\mu s}$ and tends to $e^{\mu s}$, and the second factor tends to
+$L$ by \eqref{eq:L}. Hence
+\begin{equation}\label{eq:semigroup}
+  e^{Bs} L = e^{\mu s} L \qquad \text{for every } s > 0 .
+\end{equation}
+Subtract $L$ from both sides and divide by $s$:
+\[
+  \frac{e^{Bs} - I}{s}\, L = \frac{e^{\mu s} - 1}{s}\, L .
+\]
+As $s \to 0^{+}$ the left side tends to $BL$, because
+$\frac{d}{ds} e^{Bs} \big|_{s=0} = B$ by Lemma~\ref{lem:the-matrix-exponential}\ref{lem:the-matrix-exponential:ode}, and the right side
+tends to $\mu L$. Therefore
+\begin{equation}\label{eq:eig}
+  BL = \mu L .
+\end{equation}
+Consequently, $B(Lz) = \mu\,(Lz)$ for every vector $z$: the vector $Lz$ is either zero or
+an eigenvector of $B$ for the eigenvalue $\mu$.
+
+\emph{\textup{(iii)} If $z \gg 0$, then $Lz \ne 0$.} By \eqref{eq:L} and (i), some entry $L_{ij}$
+is positive. Then $(Lz)_i = \sum_{l} L_{il} z_l \ge L_{ij} z_j > 0$.
+
+\subsection*{Step 4. The limit for the reduced system}
+
+Fix any $\tau > 0$ and put $z = y(\tau)$; by Step~1, $z \gg 0$. For $t > 0$,
+Lemma~\ref{lem:the-matrix-exponential}\ref{lem:the-matrix-exponential:semigroup} gives $y(\tau + t) = e^{Bt} z$, so by \eqref{eq:L}
+\[
+  \frac{y(\tau + t)}{t^{k} e^{\mu t}} \;\longrightarrow\; v := Lz
+  \qquad (t \to \infty).
+\]
+By Step~3, $v \gnz 0$ and $Bv = \mu v$. Summing the entries,
+$\one^\T y(\tau + t) / (t^{k} e^{\mu t}) \to \one^\T v > 0$. Dividing the two limits, which is
+legitimate because the limit of the denominator is not zero,
+\begin{equation}\label{eq:q}
+  \frac{y(t)}{\one^\T y(t)} \;\longrightarrow\; q := \frac{v}{\one^\T v}
+  \qquad (t \to \infty),
+  \qquad\text{with}\quad q \ge 0, \quad \one^\T q = 1, \quad Bq = \mu q .
+\end{equation}
+
+\subsection*{Step 5. Back to the full system}
+
+By \eqref{eq:support}, $W(t) = \one^\T y(t)$ for every $t \ge 0$. Hence
+$p_R(t) = y(t)/\one^\T y(t)$, and $p_i(t) = 0$
+for $i \notin R$. By \eqref{eq:q}, $p(t) \to p^*$, where $p^*_R = q$ and $p^*_i = 0$ for
+$i \notin R$. So $p^* \ge 0$ and $\one^\T p^* = 1$.
+
+It remains to check $M p^* = \mu p^*$. Let $r_1 < \dots < r_m$ be the elements of $R$, so that
+$B_{ab} = M_{r_a r_b}$ and $p^*_{r_b} = q_b$. For any $i$,
+$(M p^*)_i = \sum_{b=1}^{m} M_{i r_b}\, q_b$, because $p^*_j = 0$ for $j \notin R$.
+If $i = r_a \in R$, this is $(Bq)_a = \mu q_a = \mu p^*_i$. If $i \notin R$, every $M_{i r_b}$
+in the sum is
+zero by \eqref{eq:noarc}, so $(M p^*)_i = 0 = \mu p^*_i$. Finally $p^* \ne 0$, because
+$\one^\T p^* = 1$; so $p^*$ is an eigenvector of $M$ for the eigenvalue $\mu$. This proves
+part~\ref{thm:former-main:limit}. \qed
+
+\begin{remark}[What each hypothesis does]\label{rem:what-each-hypothesis-does}
+The Metzler property is used in four places. It gives $e^{Mt} \ge 0$ and, because sums of
+nonnegative products cannot cancel, the exact positivity pattern \eqref{eq:pattern}
+(Lemma~\ref{lem:the-sign-pattern-of-e-at}). It
+makes the absence of an arc from $j$ to $i$ mean $M_{ij} = 0$, which is \eqref{eq:noarc} (Step~1).
+It makes the eigenvalue of largest real part real and strictly dominant, so that the leading term
+of $e^{Bt}$ does not oscillate (Lemma~\ref{lem:perron-frobenius-for-metzler-matrices}, Step~2). And it gives $L \ge 0$ (Step~3). Strict positivity of
+$y(\tau)$ is used once, in Step~4, to guarantee $L y(\tau) \ne 0$. In a general linear system both
+can fail: nonreal eigenvalues cause persistent oscillation in the direction of the solution when
+they contribute to its leading term, and an initial state can have no component along the leading
+term of the matrix exponential. The reduction to $R$ is what supplies strict positivity. Applied
+to the full matrix $M$, the argument would fail: in Example~\ref{ex:the-reduction-to-r-is-needed} the leading
+coefficient matrix of $e^{Mt}$ annihilates $x(0)$, and the solution grows at a rate smaller than
+the largest eigenvalue of $M$.
+\end{remark}
+
+\begin{example}[The reduction to $R$ is needed]\label{ex:the-reduction-to-r-is-needed}
+Let $M = \begin{bmatrix} 1 & 0 \\ 0 & 2 \end{bmatrix}$. For $x(0) = (1, 0)^\T$ the definitions give $R = \{1\}$,
+$B = [\,1\,]$, $\mu = 1$ and $p(t) = e_1$ for all $t$, although the dominant eigenvalue of $M$ is
+$2$. For $x(0) \gg 0$ they give $R = \{1,2\}$, $\mu = 2$ and $p^* = e_2$.
+\end{example}
+
+
+% =====================================================================
+\section{Proof of Proposition~\ref{prop:positivity-and-convergence}}\label{sec:proof-of-positivity-and-convergence}
+% =====================================================================
+
+Proposition~\ref{prop:positivity-and-convergence} follows from two propositions.
+Proposition~\ref{prop:formula-for-the-state} gives the formula $x(t) = e^{Mt} x(0)$.
+Proposition~\ref{prop:reachability-and-convergence} starts from that formula; it says which entries of $x(t)$ are positive, and it identifies the limit of $x(t) / \sum_{i=1}^n x_i(t)$.
+Each of the two is shown with its Lean formalization, as Proposition~\ref{prop:positivity-and-convergence} is where it is stated.
+
+The section follows the order of dependence: Proposition~\ref{prop:formula-for-the-state}, five lemmas, Proposition~\ref{prop:reachability-and-convergence}, and last the proof of Proposition~\ref{prop:positivity-and-convergence}.
+The notation, the terms and Definition~\ref{def:reachability} are those of Section~\ref{sec:setting}, and the lemmas of Section~\ref{sec:background} are used as they stand.
+
+\subsection{The formula for the state}\label{sec:proof-pc:formula}
+
+\begin{tcolorbox}[colback=white, left=2mm, right=2mm,
+    fontupper=\fontsize{10.4pt}{12.7pt}\selectfont,
+    title={Lean formalization of the formula for the state}]
+\begin{proposition}[Formula for the state]\label{prop:formula-for-the-state}
+Suppose that $A$ is a real $n \times n$ matrix,
+and that $x(t) \in \R^n$ has derivative
+$\dot{x}(t) = A x(t)$ for all $t \in \R.$
+It follows that $x(t) = e^{At} x(0)$ for all $t \in \R.$
+\end{proposition}
+
+\begin{verbatim}
+open Matrix NormedSpace Filter Topology
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+theorem eq_exp_smul_mulVec_of_hasDerivAt (A : Matrix n n ℝ) (x : ℝ → n → ℝ)
+    (hx : ∀ t : ℝ, HasDerivAt x (A *ᵥ x t) t) :
+    ∀ t : ℝ, x t = exp (t • A) *ᵥ x 0
+\end{verbatim}
+\end{tcolorbox}
+
+\noindent
+In the Lean statement, \verb|n| is the type of the indices, as \verb|ι| is in the statement of \lean{main_theorem}.
+The expressions are those of Table~\ref{tab:lean-math}, with \verb|A| in the place of \verb|M|.
+
+\begin{proof}
+For $t \in \R$ put $w(t) = e^{-At} x(t)$.
+By Lemma~\ref{lem:the-matrix-exponential}\ref{lem:the-matrix-exponential:ode}, applied to the matrix $-A$, the function $t \mapsto e^{-At}$ has the derivative $-A e^{-At}$ at every real $t$.
+By the product rule and the hypothesis on $x$,
+\[
+  \dot{w}(t) = -A e^{-At} x(t) + e^{-At} A x(t) = 0 \qquad \text{for all } t \in \R ,
+\]
+because $A$ commutes with every power of $-A$, and hence with $e^{-At}$.
+A function on $\R$ whose derivative is zero everywhere is constant.
+So $w(t) = w(0) = x(0)$ for all $t \in \R$.
+By Lemma~\ref{lem:the-matrix-exponential}\ref{lem:the-matrix-exponential:ode} and~\ref{lem:the-matrix-exponential:semigroup}, $e^{At} e^{-At} = e^{A \cdot 0} = I$.
+Hence $x(t) = e^{At} e^{-At} x(t) = e^{At} w(t) = e^{At} x(0)$ for all $t \in \R$.
+\end{proof}
+
+\subsection{The reachable set}\label{sec:proof-pc:reachable}
+
+\begin{lemma}[No arc leaves the reachable set]\label{lem:no-arc-leaves-the-reachable-set}
+Let $M$ be an $n \times n$ Metzler matrix, let $x_0 \in \R^n$ with $x_0 \gnz 0$, and let $R = R_M(x_0)$.
+If $j \in R$ and $i \notin R$, then $M_{ij} = 0$.
+\end{lemma}
+
+\begin{proof}
+Let $j \in R$ and $i \notin R$.
+Then $i \ne j$, so $M_{ij} \ge 0$, because $M$ is a Metzler matrix.
+Suppose that $M_{ij} > 0$.
+Then there is an arc from $j$ to $i$ in $M$.
+Since $j \in R$, the index $j$ is reachable in $M$ from some $l \in \supp(x_0)$, and following the arc from $j$ to $i$ shows that $i$ is reachable from $l$ as well.
+So $i \in R$, a contradiction.
+Hence $M_{ij} = 0$.
+\end{proof}
+
+\begin{lemma}[The reduced system]\label{lem:the-reduced-system}
+Let $M$ be an $n \times n$ Metzler matrix, let $x_0 \in \R^n$ with $x_0 \gnz 0$, and let $R = R_M(x_0)$.
+Then, for all $t \in \R$,
+\begin{equation}\label{eq:reduced-system}
+  \bigl( e^{Mt} x_0 \bigr)_i = 0 \ \text{ for all } i \notin R
+  \qquad\text{and}\qquad
+  \bigl( e^{Mt} x_0 \bigr)_R = e^{M_{RR} t}\, (x_0)_R .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+In this proof, a vector $v \in \R^n$ is called \emph{confined} if $v_i = 0$ for all $i \notin R$.
+The vector $x_0$ is confined: $\supp(x_0) \subseteq R$ (Definition~\ref{def:reachability}), and an entry of $x_0 \ge 0$ whose index is not in the support is zero.
+
+If $v$ is confined, then $Mv$ is confined and $(Mv)_R = M_{RR}\, v_R$.
+Indeed, $(Mv)_i = \sum_{j \in R} M_{ij} v_j$ for every index $i$, because $v_j = 0$ for $j \notin R$.
+If $i \notin R$, every term of the sum is zero by Lemma~\ref{lem:no-arc-leaves-the-reachable-set}.
+If $i \in R$, the sum is the corresponding entry of $M_{RR}\, v_R$.
+
+By induction on $k$, for every integer $k \ge 0$ the vector $M^k x_0$ is confined and $(M^k x_0)_R = (M_{RR})^k (x_0)_R$.
+Now let $t \in \R$.
+Since $e^{Mt} x_0 = \sum_{k=0}^{\infty} \frac{t^k}{k!} M^k x_0$, each entry of $e^{Mt} x_0$ whose index is not in $R$ is a sum of zeros, and
+\[
+  \bigl( e^{Mt} x_0 \bigr)_R = \sum_{k=0}^{\infty} \frac{t^k}{k!}\, (M_{RR})^k (x_0)_R = e^{M_{RR} t}\, (x_0)_R . \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Positivity on the reachable set]\label{lem:positivity-on-the-reachable-set}
+Let $M$ be an $n \times n$ Metzler matrix, let $x_0 \in \R^n$ with $x_0 \gnz 0$, and let $R = R_M(x_0)$.
+\begin{enumerate}
+  \item\label{lem:positivity-on-the-reachable-set:entries} For all $t > 0$ and all $i \in R$,
+        $\bigl( e^{Mt} x_0 \bigr)_i > 0$.
+  \item\label{lem:positivity-on-the-reachable-set:total} For all $t \ge 0$, $e^{Mt} x_0 \ge 0$ and
+        $\sum_{i=1}^n \bigl( e^{Mt} x_0 \bigr)_i > 0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For every real $t$ and every index $i$,
+\[
+  \bigl( e^{Mt} x_0 \bigr)_i = \sum_{j=1}^{n} (e^{Mt})_{ij}\, (x_0)_j .
+\]
+For $t \ge 0$ every term is nonnegative, by Lemma~\ref{lem:the-sign-pattern-of-e-at}\ref{lem:the-sign-pattern-of-e-at:nonneg} and because $x_0 \ge 0$.
+So $e^{Mt} x_0 \ge 0$ for $t \ge 0$.
+
+Let $t > 0$ and $i \in R$.
+Some $j \in \supp(x_0)$ has $i$ reachable from $j$ in $M$.
+For this $j$, $(e^{Mt})_{ij} > 0$ by \eqref{eq:pattern}, and $(x_0)_j > 0$.
+So the sum has a positive term, which proves~\ref{lem:positivity-on-the-reachable-set:entries}.
+
+It remains to show that the sum of the entries of $e^{Mt} x_0$ is positive for $t \ge 0$.
+For $t = 0$ it is the sum of the entries of $x_0$, which is positive because $x_0 \gnz 0$.
+For $t > 0$ the entries are nonnegative, and those with index in $R$ are positive by~\ref{lem:positivity-on-the-reachable-set:entries}; and $R$ is not empty, because it contains $\supp(x_0)$ (Definition~\ref{def:reachability}).
+\end{proof}
+
+\subsection{The leading term and the limit}\label{sec:proof-pc:limit}
+
+\begin{lemma}[The leading term of $e^{Bt}$]\label{lem:the-leading-term-of-e-bt}
+Let $B$ be an $m \times m$ Metzler matrix with $m \ge 1$, and let $\mu$ be the largest real part of an eigenvalue of $B$.
+Then there are an integer $k \ge 0$ and a real $m \times m$ matrix $L \gnz 0$ such that
+\begin{equation}\label{eq:leading-limit}
+  \lim_{t \to \infty} \frac{e^{Bt}}{t^{k} e^{\mu t}} = L
+  \qquad\text{and}\qquad
+  BL = \mu L .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:perron-frobenius-for-metzler-matrices}, $\mu$ is an eigenvalue of $B$, and every eigenvalue $\lambda \ne \mu$ of $B$ has $\Re\lambda < \mu$.
+Apply Lemma~\ref{lem:entries-of-the-matrix-exponential} to $B$.
+Write $m_\lambda$ for the algebraic multiplicity of an eigenvalue $\lambda$ of $B$, write $C_j$ for the coefficient matrix of $t^{j} e^{\mu t}$, and write $C_{\lambda,j}$ for that of $t^{j} e^{\lambda t}$ when $\lambda \ne \mu$.
+Then, for all real $t$,
+\begin{equation}\label{eq:leading-expansion}
+  e^{Bt} = \sum_{j=0}^{m_\mu - 1} t^{j} e^{\mu t}\, C_j
+  \;+\; \sum_{\lambda \ne \mu} \sum_{j=0}^{m_\lambda - 1} t^{j} e^{\lambda t}\, C_{\lambda,j} ,
+\end{equation}
+where $\lambda$ runs over the eigenvalues of $B$ other than $\mu$.
+
+\emph{Some $C_j$ is nonzero.}
+Take $u \ne 0$ with $Bu = \mu u$.
+By Lemma~\ref{lem:the-matrix-exponential}\ref{lem:the-matrix-exponential:eig}, $e^{-\mu t} e^{Bt} u = u$ for all real $t$.
+If every $C_j$ were zero, then by \eqref{eq:leading-expansion} each entry of $e^{-\mu t} e^{Bt}$ would be a sum of terms $c\, t^{j} e^{(\lambda - \mu)t}$ with $\Re\lambda < \mu$.
+Each such term tends to $0$ as $t \to \infty$, because its modulus is $|c|\, t^{j} e^{-(\mu - \Re\lambda)t}$ and exponential decay beats any power of $t$.
+This would give $u = 0$, a contradiction.
+
+\emph{The limit.}
+Let $k$ be the largest $j$ with $C_j \ne 0$, and put $L = C_k$.
+For $t > 0$, divide \eqref{eq:leading-expansion} by $t^{k} e^{\mu t}$.
+Every term other than $L$ carries a factor $t^{j-k}$ with $j < k$, or a factor $t^{j-k} e^{(\lambda - \mu)t}$ with $\Re\lambda < \mu$; both tend to $0$ as $t \to \infty$.
+Therefore $e^{Bt} / (t^{k} e^{\mu t})$ tends to $L$, and $L \ne 0$.
+
+\emph{$L$ is real and nonnegative.}
+By Lemma~\ref{lem:the-sign-pattern-of-e-at}\ref{lem:the-sign-pattern-of-e-at:nonneg}, $e^{Bt} \ge 0$ for $t \ge 0$, and $t^{k} e^{\mu t} > 0$ for $t > 0$.
+A limit of nonnegative real matrices is a nonnegative real matrix.
+So $L \gnz 0$.
+
+\emph{$BL = \mu L$.}
+Fix $s > 0$.
+Since $e^{Bs} e^{Bt} = e^{B(s+t)}$ by Lemma~\ref{lem:the-matrix-exponential}\ref{lem:the-matrix-exponential:semigroup}, for every $t > 0$
+\[
+  e^{Bs} \cdot \frac{e^{Bt}}{t^{k} e^{\mu t}}
+  \;=\;
+  \frac{(s+t)^{k} e^{\mu(s+t)}}{t^{k} e^{\mu t}}
+  \cdot
+  \frac{e^{B(s+t)}}{(s+t)^{k} e^{\mu(s+t)}} .
+\]
+Let $t \to \infty$.
+The left side tends to $e^{Bs} L$.
+On the right, the first factor equals $(1 + s/t)^{k} e^{\mu s}$ and tends to $e^{\mu s}$, and the second factor tends to $L$.
+Hence
+\begin{equation}\label{eq:leading-semigroup}
+  e^{Bs} L = e^{\mu s} L \qquad \text{for every } s > 0 .
+\end{equation}
+Subtract $L$ from both sides of \eqref{eq:leading-semigroup} and divide by $s$:
+\[
+  \frac{e^{Bs} - I}{s}\, L = \frac{e^{\mu s} - 1}{s}\, L .
+\]
+As $s \to 0^{+}$ the left side tends to $BL$, because
+$\frac{d}{ds} e^{Bs} \big|_{s=0} = B$ by Lemma~\ref{lem:the-matrix-exponential}\ref{lem:the-matrix-exponential:ode}, and the right side tends to $\mu L$.
+Therefore $BL = \mu L$.
+\end{proof}
+
+\begin{lemma}[The limit for a positive state]\label{lem:the-limit-for-a-positive-state}
+Let $B$ be an $m \times m$ Metzler matrix with $m \ge 1$, let $\mu$ be the largest real part of an eigenvalue of $B$, and let $z \in \R^m$ with $z \gg 0$.
+Then $e^{Bt} z \gg 0$ for all $t \ge 0$, and
+\begin{equation}\label{eq:limit-q}
+  \lim_{t \to \infty} \frac{e^{Bt} z}{\one^\T e^{Bt} z} = q ,
+  \qquad\text{where}\quad
+  q \ge 0, \quad \one^\T q = 1, \quad Bq = \mu q .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+\emph{Positivity.}
+Let $t \ge 0$, and let $a \in \{1,\dots,m\}$.
+By Lemma~\ref{lem:the-sign-pattern-of-e-at}\ref{lem:the-sign-pattern-of-e-at:nonneg}, $e^{Bt} \ge 0$, so $(e^{Bt} z)_a \ge (e^{Bt})_{aa}\, z_a$.
+The diagonal entry $(e^{Bt})_{aa}$ is positive: for $t = 0$ it is $1$, and for $t > 0$ it is positive by \eqref{eq:pattern}, because $a$ is reachable from itself in $B$.
+Hence $e^{Bt} z \gg 0$.
+In particular $\one^\T e^{Bt} z > 0$, so the quotient in \eqref{eq:limit-q} is defined for all $t \ge 0$.
+
+\emph{The limit.}
+Take $k$ and $L$ as in Lemma~\ref{lem:the-leading-term-of-e-bt}, and put $v = Lz$.
+By \eqref{eq:leading-limit},
+\[
+  \frac{e^{Bt} z}{t^{k} e^{\mu t}} \;\longrightarrow\; v
+  \qquad (t \to \infty),
+\]
+and $Bv = BLz = \mu Lz = \mu v$.
+The vector $v$ is nonnegative, because $L \ge 0$ and $z \ge 0$.
+It is not zero: since $L \gnz 0$, some entry $L_{ab}$ is positive, and then $v_a = \sum_{c=1}^{m} L_{ac} z_c \ge L_{ab} z_b > 0$.
+So $\one^\T v > 0$.
+Summing the entries, $\one^\T e^{Bt} z / (t^{k} e^{\mu t}) \to \one^\T v$.
+Dividing the two limits, which is legitimate because the limit of the denominator is not zero,
+\[
+  \frac{e^{Bt} z}{\one^\T e^{Bt} z} \;\longrightarrow\; q := \frac{v}{\one^\T v}
+  \qquad (t \to \infty).
+\]
+Finally $q \ge 0$ and $\one^\T q = 1$ by the definition of $q$, and $Bq = \mu q$ because $Bv = \mu v$.
+\end{proof}
+
+\subsection{Reachability and convergence}\label{sec:proof-pc:reachability}
+
+\begin{tcolorbox}[breakable, colback=white, left=2mm, right=2mm,
+    fontupper=\fontsize{10.4pt}{12.7pt}\selectfont,
+    title={Lean formalization of reachability and convergence}]
+\begin{proposition}[Reachability and convergence]\label{prop:reachability-and-convergence}
+Suppose that $M$ is an $n \times n$ Metzler matrix,
+that $x_0 \in \R^n$ is nonzero and nonnegative,
+and that $x(t) = e^{Mt} x_0$ for all $t \ge 0.$
+Let $R = R_M(x_0)$ be the reachable set of $M$ from $x_0.$
+It follows that
+\begin{enumerate}
+\item\label{prop:reachability-and-convergence:support} $x_i(t) > 0$ for all $t > 0$ and all $i \in R,$ while $x_i(t) = 0$ for all $t \ge 0$ and all $i \notin R,$ and $\sum_{i=1}^n x_i(t) > 0$ for all $t \ge 0;$
+\item\label{prop:reachability-and-convergence:mu} the largest real part $\mu$ of an eigenvalue of $M_{RR}$ is itself an eigenvalue of $M_{RR};$ and
+\item\label{prop:reachability-and-convergence:limit} $\lim_{t \to \infty} \frac{x(t)}{\sum_{i=1}^n x_i(t)} = p$, where $p$ is nonnegative, $\sum_{i=1}^n p_i = 1,$ $p_i = 0$ for all $i \notin R,$ and $M p = \mu p,$ so that $\mu$ is an eigenvalue of $M.$
+\end{enumerate}
+\end{proposition}
+
+{\fontsize{9.7pt}{11.9pt}\selectfont
+\begin{verbatim}
+theorem tendsto_normalized_solution (M : Matrix ι ι ℝ) (hM : IsMetzler M) (x₀ : ι → ℝ)
+    (hx₀ : ∀ i, 0 ≤ x₀ i) (hne : x₀ ≠ 0) (x : ℝ → ι → ℝ)
+    (hx : ∀ t : ℝ, 0 ≤ t → x t = exp (t • M) *ᵥ x₀) :
+    ((∀ t : ℝ, 0 < t → ∀ i ∈ reachSet M x₀, 0 < x t i) ∧
+      (∀ t : ℝ, 0 ≤ t → ∀ i ∉ reachSet M x₀, x t i = 0) ∧
+      (∀ t : ℝ, 0 ≤ t → 0 < ∑ i, x t i)) ∧
+    ∃ μ : ℝ,
+      (IsGreatest
+          (Complex.re '' spectrum ℂ ((reducedMatrix M x₀).map (algebraMap ℝ ℂ))) μ ∧
+        μ ∈ spectrum ℝ (reducedMatrix M x₀)) ∧
+      ∃ p : ι → ℝ,
+        Tendsto (fun t : ℝ => (∑ i, x t i)⁻¹ • x t) atTop (𝓝 p) ∧
+          (∀ i, 0 ≤ p i) ∧ ∑ i, p i = 1 ∧ (∀ i ∉ reachSet M x₀, p i = 0) ∧
+            M *ᵥ p = μ • p ∧ μ ∈ spectrum ℝ M
+\end{verbatim}
+}
+\end{tcolorbox}
+
+\noindent
+The Lean statement has the context of \lean{main_theorem}: the same \verb|open| line and the same \verb|variable| line.
+Table~\ref{tab:lean-math-reachability} adds to Table~\ref{tab:lean-math} the expressions that are new here.
+The three parts of the Lean conclusion are, in order, the three conclusions of Proposition~\ref{prop:reachability-and-convergence}: the three statements joined by \verb|∧| before \verb|∃ μ|; the two statements about \verb|μ| before \verb|∃ p|; and the statements about \verb|p|, the last of which says that $\mu$ is an eigenvalue of $M$.
+
+\begin{table}[htbp]
+\centering
+\caption{Key to further Lean expressions}
+  \label{tab:lean-math-reachability}
+\begin{tabular}{ll}
+Lean & Proposition~\ref{prop:reachability-and-convergence} \\
+\hline
+\verb|x₀ i| & $(x_0)_i$ \\
+\verb|reachSet M x₀| & $R = R_M(x_0)$ \\
+\verb|reducedMatrix M x₀| & $M_{RR}$ \\
+\verb|B.map (algebraMap ℝ ℂ)| & the real matrix $B$, regarded as a complex matrix \\
+\verb|spectrum ℂ A| & the set of the eigenvalues of the complex matrix $A$ \\
+\verb|Complex.re '' S| & $\{\, \Re\lambda : \lambda \in S \,\}$ \\
+\verb|IsGreatest S μ| & $\mu \in S$, and $s \le \mu$ for all $s \in S$ \\
+\verb|μ ∈ spectrum ℝ B| & $\mu$ is an eigenvalue of the real matrix $B$
+\end{tabular}
+\end{table}
+
+\begin{proof}
+In this proof, $B = M_{RR}$, and $m$ is the number of elements of $R$.
+The set $R$ is not empty (Definition~\ref{def:reachability}), so $m \ge 1$.
+The matrix $B$ is Metzler, because its off-diagonal entries are off-diagonal entries of $M$.
+
+\emph{Conclusion~\ref{prop:reachability-and-convergence:support}.}
+By hypothesis, $x(t) = e^{Mt} x_0$ for $t \ge 0$.
+So the statements about $i \in R$ and about the sum are Lemma~\ref{lem:positivity-on-the-reachable-set}, and the statement about $i \notin R$ is the first half of \eqref{eq:reduced-system}.
+
+\emph{Conclusion~\ref{prop:reachability-and-convergence:mu}.}
+This is Lemma~\ref{lem:perron-frobenius-for-metzler-matrices}, applied to $B$.
+
+\emph{Conclusion~\ref{prop:reachability-and-convergence:limit}.}
+For $t \ge 0$ put $W(t) = \sum_{i=1}^n x_i(t)$ and $p(t) = x(t)/W(t)$; the quotient is defined because $W(t) > 0$, by~\ref{prop:reachability-and-convergence:support}.
+Also by~\ref{prop:reachability-and-convergence:support}, $x_i(t) = 0$ for $i \notin R$.
+So, for $t \ge 0$,
+\[
+  W(t) = \one^\T x_R(t) , \qquad
+  p_R(t) = \frac{x_R(t)}{\one^\T x_R(t)} , \qquad
+  p_i(t) = 0 \ \text{ for } i \notin R .
+\]
+By the second half of \eqref{eq:reduced-system}, $x_R(t) = e^{Bt} (x_0)_R$ for $t \ge 0$.
+Put $z = x_R(1)$.
+Then $z \gg 0$ by~\ref{prop:reachability-and-convergence:support}, and for $t \ge 0$
+\[
+  x_R(1 + t) = e^{B(1+t)} (x_0)_R = e^{Bt} e^{B} (x_0)_R = e^{Bt} z ,
+\]
+by Lemma~\ref{lem:the-matrix-exponential}\ref{lem:the-matrix-exponential:semigroup}.
+By Lemma~\ref{lem:the-limit-for-a-positive-state}, applied to $B$, $\mu$ and $z$, there is a vector $q \in \R^m$ with $q \ge 0$, $\one^\T q = 1$ and $Bq = \mu q$ such that
+\[
+  p_R(1 + t) = \frac{e^{Bt} z}{\one^\T e^{Bt} z} \;\longrightarrow\; q
+  \qquad (t \to \infty).
+\]
+Let $p \in \R^n$ be the vector with $p_R = q$ and $p_i = 0$ for $i \notin R$.
+Then $p(t) \to p$ as $t \to \infty$.
+Moreover $p \ge 0$, and $\sum_{i=1}^n p_i = \one^\T q = 1$.
+
+It remains to show that $M p = \mu p$.
+Let $r_1 < \dots < r_m$ be the elements of $R$, so that $B_{ab} = M_{r_a r_b}$ and $p_{r_b} = q_b$.
+For any index $i$, $(M p)_i = \sum_{b=1}^{m} M_{i r_b}\, q_b$, because $p_j = 0$ for $j \notin R$.
+If $i = r_a \in R$, this is $(Bq)_a = \mu q_a = \mu p_i$.
+If $i \notin R$, every $M_{i r_b}$ in the sum is zero by Lemma~\ref{lem:no-arc-leaves-the-reachable-set}, so $(M p)_i = 0 = \mu p_i$.
+Finally $p \ne 0$, because its entries sum to $1$.
+So $\mu$ is an eigenvalue of $M$, with the eigenvector $p$.
+\end{proof}
+
+\subsection{Positivity and convergence}\label{sec:proof-pc:main}
+
+\begin{proof}[Proof of Proposition~\ref{prop:positivity-and-convergence}]
+Let $M$ and $x$ be as in the proposition.
+By Proposition~\ref{prop:formula-for-the-state}, with $A = M$, $x(t) = e^{Mt} x(0)$ for all $t \in \R$, and in particular for all $t \ge 0$.
+The vector $x(0)$ is nonzero and nonnegative.
+So Proposition~\ref{prop:reachability-and-convergence} applies with $x_0 = x(0)$.
+Let $R = R_M(x(0))$, and let $\mu$ and $p$ be as in that proposition.
+
+\emph{The first conclusion.}
+Let $t \ge 0$.
+The formula $x(t) = e^{Mt} x(0)$ has just been shown.
+The sum of the entries of $x(t)$ is positive, by~\ref{prop:reachability-and-convergence:support} of Proposition~\ref{prop:reachability-and-convergence}, so $x(t)$ is not zero.
+And $x(t)$ is nonnegative: if $t = 0$, by hypothesis; if $t > 0$, because $x_i(t) > 0$ for $i \in R$ and $x_i(t) = 0$ for $i \notin R$, again by~\ref{prop:reachability-and-convergence:support}.
+
+\emph{The second conclusion.}
+By~\ref{prop:reachability-and-convergence:limit} of Proposition~\ref{prop:reachability-and-convergence}, $x(t) / \sum_{i=1}^n x_i(t)$ tends to $p$ as $t \to \infty$, the vector $p$ is nonnegative, and $M p = \mu p$ for the real number $\mu$.
+Since the entries of $p$ sum to $1$, $p$ is not zero.
+So $p$ is a nonnegative real eigenvector of $M$.
+\end{proof}
+
+\section*{Use of artificial intelligence}
+
+\paragraph{Claude Fable~5.2.}
+
+\paragraph{ChatGPT-6.2 Astra.}
+
+\paragraph{Gemini~4 Neon.}
+
+\paragraph{The author.}
+The author directed the work throughout, and decided what was to be proved and how the result
+was to be stated. He reviewed the text and revised it. 
+He oversaw the Lean formalization at the highest level, and detailed specific modifications to be made.
+Responsibility for the content of this
+document, and for verification that the mechanically proven formal statement says what
+Theorem~\ref{prop:positivity-and-convergence} says (Section~\ref{sec:lean:checked}), lies entirely with him. 
+There is one part
+of the document that he has not validated, as its title says: Appendix~\ref{sec:related}.% <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+% END OF LEAN NOTES
+% <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+
+
+% =====================================================================
+\appendix 
+\section{Related work (by Claude, without validation by TME)} \label{sec:related}
+% =====================================================================
+
+
+
+% =====================================================================
+\begin{thebibliography}{99}
+
+\bibitem{Axler}
+S.~Axler,
+\emph{Linear Algebra Done Right}, 4th ed.,
+Undergraduate Texts in Mathematics, Springer, 2024.
+
+\bibitem{CV}
+N.~Champagnat and D.~Villemonais,
+Quasi-stationary distributions in reducible state spaces,
+\emph{Adv. Appl. Probab.} 58 (2026), 956--992.
+We consulted the version of 17~October 2025 at \url{https://arxiv.org/abs/2201.10151}.
+
+\bibitem{DS65}
+J.~N. Darroch and E.~Seneta,
+On quasi-stationary distributions in absorbing discrete-time finite Markov chains,
+\emph{J. Appl. Probab.} 2 (1965), 88--100.
+Not consulted; cited after \cite{vDP09,vDP13}.
+
+\bibitem{DS67}
+J.~N. Darroch and E.~Seneta,
+On quasi-stationary distributions in absorbing continuous-time finite Markov chains,
+\emph{J. Appl. Probab.} 4 (1967), 192--196.
+Not consulted; cited after \cite{vDP08,vDP13}.
+
+\bibitem{vDP08}
+E.~A. van Doorn and P.~K. Pollett,
+Survival in a quasi-death process,
+\emph{Linear Algebra Appl.} 429 (2008), 776--791.
+We consulted the authors' preprint of 8~June 2007.
+
+\bibitem{vDP09}
+E.~A. van Doorn and P.~K. Pollett,
+Quasi-stationary distributions for reducible absorbing Markov chains in discrete time,
+\emph{Markov Process. Related Fields} 15 (2009), 191--204.
+
+\bibitem{vDP13}
+E.~A. van Doorn and P.~K. Pollett,
+Quasi-stationary distributions for discrete-state models,
+\emph{European J. Oper. Res.} 230 (2013), 1--14.
+We consulted the authors' version.
+
+\bibitem{EMS88}
+M.~Eigen, J.~McCaskill and P.~Schuster,
+Molecular quasi-species,
+\emph{J. Phys. Chem.} 92 (1988), 6881--6891.
+
+\bibitem{HJ}
+R.~A. Horn and C.~R. Johnson,
+\emph{Matrix Analysis}, 2nd ed.,
+Cambridge University Press, Cambridge, 2013.
+
+\bibitem{JER76}
+B.~L. Jones, R.~H. Enns and S.~S. Rangnekar,
+On the theory of selection of coupled macromolecular systems,
+\emph{Bull. Math. Biol.} 38 (1976), 15--28.
+Not consulted; cited after \cite{EMS88}.
+
+\bibitem{Lindqvist}
+B.~H. Lindqvist,
+Asymptotic properties of powers of nonnegative matrices, with applications,
+\emph{Linear Algebra Appl.} 114/115 (1989), 555--588.
+Not consulted; cited after \cite{vDP08,vDP09}.
+
+\bibitem{Mandl59}
+P.~Mandl,
+On the asymptotic behaviour of probabilities in groups of states of a homogeneous Markov chain
+(in Russian, with Czech and French summaries; the title is translated),
+\emph{\v{C}asopis P\v{e}st. Mat.} 84 (1959), 140--149.
+\url{http://dml.cz/dmlcz/108549}.
+
+\bibitem{Mandl60}
+P.~Mandl,
+On the asymptotic behaviour of probabilities within groups of states of a homogeneous Markov
+process (in Russian, with Czech and French summaries; the title is translated),
+\emph{\v{C}asopis P\v{e}st. Mat.} 85 (1960), 448--456.
+\url{http://dml.cz/dmlcz/117347}.
+
+\bibitem{SV07}
+P.~Santesso and M.~E. Valcher,
+On the zero pattern properties and asymptotic behavior of continuous-time positive system
+trajectories,
+\emph{Linear Algebra Appl.} 425 (2007), 283--302.
+
+\bibitem{TM74}
+C.~J. Thompson and J.~L. McBride,
+On Eigen's theory of the self-organization of matter and the evolution of biological
+macromolecules,
+\emph{Math. Biosci.} 21 (1974), 127--142.
+Not consulted; cited after \cite{EMS88}.
+
+\end{thebibliography}
+
+\end{document}

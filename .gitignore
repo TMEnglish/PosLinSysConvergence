@@ -1,0 +1,13 @@
+/.lake
+.DS_Store
+
+# Auxiliary files of a LaTeX build (the PDF itself is not ignored)
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
