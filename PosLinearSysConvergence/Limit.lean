@@ -14,7 +14,16 @@ import Mathlib.Tactic
 /-!
 # The leading term of the exponential of a Metzler matrix, and the limit for a positive state
 
-Under construction
+For a Metzler matrix `A` with at least one row, and `μ` its spectral abscissa:
+
+* `Metzler.exists_leading_term` (`lem:the-leading-term-of-e-bt` of the text): there are `k` and a
+  nonzero nonnegative matrix `L` with `e^{At} / (t^k e^{μ t}) → L` and `A L = μ L`.
+* `Metzler.exp_smul_mulVec_pos_of_pos`, `Metzler.tendsto_normalized_of_pos`
+  (`lem:the-limit-for-a-positive-state`): for a positive vector `z`, `e^{At} z` stays positive, and
+  `e^{At} z / ∑ᵢ (e^{At} z)ᵢ` tends to a nonnegative eigenvector of `A` associated with `μ`, with
+  entries summing to `1`.
+
+Nothing about the eigenvalues is assumed: the Perron–Frobenius theorem supplies it.
 -/
 
 open Matrix NormedSpace Filter Topology

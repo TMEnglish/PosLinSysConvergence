@@ -17,7 +17,32 @@ import PosLinearSysConvergence.ReducedSystem
 import PosLinearSysConvergence.Convergence
 
 /-!
-# Convergence of the normalized solution of a positive linear system
+# Positive linear systems: convergence of the normalized solution
 
-Under construction
+A Lean 4 formalization, on top of Mathlib. The main results are
+
+* `PosSys.Metzler.reachability_and_convergence`, the main theorem, and
+  `PosSys.Metzler.positivity_and_convergence`, the headline result, in `Convergence.lean`;
+* `PosSys.NonnegRealMatrix.PerronFrobenius` and `PosSys.Metzler.PerronFrobenius`, in
+  `PerronFrobenius.lean`.
+
+The modules, each listed after those it depends on:
+
+| Module | Content |
+|---|---|
+| `Eigenpair` | eigenpairs of a matrix, as structures |
+| `Spectrum` | the spectral radius and the spectral abscissa of a complex matrix |
+| `MetzlerMat` | Metzler matrices and nonnegative matrices, as structures; the shift `A + c I` |
+| `MatrixExp` | the matrix exponential |
+| `LinSys` | linear systems, as structures; the formula for the state |
+| `Reachability` | arcs, the reachable set, the reduced matrix |
+| `SignPattern` | the sign pattern of `e^{At}` for a Metzler matrix |
+| `Modes` | `e^{At}` as a sum of modes; its leading term |
+| `PerronFrobenius` | the Perron–Frobenius theorems |
+| `Limit` | the leading term for a Metzler matrix; the limit for a positive state |
+| `ReducedSystem` | the state on and off the reachable set; the reduced system |
+| `Convergence` | the main theorem and the headline result |
+
+`Check/Challenge.lean` states the headline result in terms of Mathlib alone, and
+`Check/Solution.lean` proves that statement from this library; see `comparator.json`.
 -/

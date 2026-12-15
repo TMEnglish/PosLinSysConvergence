@@ -13,7 +13,18 @@ import Mathlib.Tactic
 /-!
 # Reachability, positivity and convergence for a positive linear system
 
-Under construction
+The main results. Throughout, `M` is a Metzler matrix and `S : NonzeroNonnegSys M.toMatrix` is a
+system `ẋ = A x` whose initial state is nonzero nonnegative.
+
+* `Metzler.reachability_and_convergence` (`prop:reachability-and-convergence` of the text), the
+  main theorem: the formula for the state, its sign on and off the reachable set, the eigenvalue
+  `μ` of the reduced matrix, and the limit of the normalized state, a nonnegative eigenvector of
+  `A` associated with `μ`.
+* `Metzler.positivity_and_convergence` (`prop:positivity-and-convergence`), the headline result:
+  the state stays nonzero nonnegative, and the normalized state tends to a nonnegative eigenvector
+  of `A`. It follows from the main theorem alone. `Check/Challenge.lean` states it in plain terms.
+* `Metzler.nonempty_reachSet`: the reachable set from the initial state of such a system is not
+  empty, as an instance.
 -/
 
 open Matrix NormedSpace Filter Topology

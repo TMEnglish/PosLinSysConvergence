@@ -18,31 +18,23 @@ import PosLinearSysConvergence.Eigenpair
 import Mathlib.Tactic
 
 /-!
-# `lem:entries-of-the-matrix-exponential` and its consequences
+# The matrix exponential as a sum of modes, and its leading term
 
-* `exp_smul_eq_sum_modes` is `lem:entries-of-the-matrix-exponential` of the text: for a complex
+* `exp_smul_eq_sum_modes` (`lem:entries-of-the-matrix-exponential` of the text): for a complex
   `m × m` matrix `A` there are constant matrices `C lam j` with
-  `e^{At} = ∑_{lam eigenvalue of A} ∑_{j < m_lam} t^j e^{lam t} C lam j`, where `m_lam` is the
-  algebraic multiplicity of `lam`, that is, its multiplicity as a root of the characteristic
-  polynomial (`A.charpoly.rootMultiplicity lam`).
+  `e^{At} = ∑_{lam} ∑_{j < m_lam} t^j e^{lam t} C lam j`. The outer sum runs over the eigenvalues
+  of `A` (Mathlib's `A.finite_spectrum.toFinset`), and `m_lam` is the algebraic multiplicity of
+  `lam` (`A.charpoly.rootMultiplicity lam`). `exp_smul_eq_sum_modes_card` is the same with every
+  inner sum running over `j < m`.
+* `tendsto_cexp_smul_apply_zero`, `tendsto_exp_smul_apply_zero`: if every eigenvalue has negative
+  real part, then `e^{At} → 0`.
+* `exists_leading_term`, `exists_leading_term_real`: if `μ` is a real eigenvalue and every other
+  eigenvalue has real part less than `μ`, then `e^{At} / (t^k e^{μ t})` tends to a nonzero matrix,
+  for a suitable `k`.
 
-  As in the text, the proof uses the generalized eigenspaces `G_lam` of `A`
-  (`MemGenEigenspace A lam v` says that `v ∈ G_lam`) and two standard facts, both taken from
-  Mathlib:
-
-  * (i) every vector is a sum of vectors of the `G_lam` (`exists_genEigenspace_decomp`);
-  * (ii) the dimension of `G_lam` is the algebraic multiplicity `m_lam`; it gives equation
-    (nilpotent), `(A - lam I)^{m_lam} v = 0` for `v ∈ G_lam`
-    (`MemGenEigenspace.pow_rootMultiplicity_mulVec`).
-
-* `exp_smul_eq_sum_modes_card` is the same expansion with every inner sum running over `j < m`. This
-  is the form in which Step 3 uses `lem:entries-of-the-matrix-exponential` (equation (expansion)).
-
-* `tendsto_exp_smul_apply_zero`: if every eigenvalue has negative real part, `e^{At} → 0`.
-
-* `exists_leading_term_real` is equation (L) of Step 3: if `μ` is a real eigenvalue of the real
-  matrix `B` and every other eigenvalue has real part `< μ`, then there are `k` and `L ≠ 0` with
-  `e^{Bt} / (t^k e^{μ t}) → L`.
+As in the text, the proof of the expansion uses the generalized eigenspaces of `A` and two
+standard facts taken from Mathlib: every vector is a sum of vectors of generalized eigenspaces,
+and the dimension of a generalized eigenspace is the algebraic multiplicity.
 -/
 
 namespace PosSys

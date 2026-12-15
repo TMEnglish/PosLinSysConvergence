@@ -12,7 +12,15 @@ import Mathlib.Tactic
 /-!
 # The state on and off the reachable set, and the reduced system
 
-Under construction
+For a Metzler matrix `A`, a nonnegative vector `x₀`, and the reachable set `R` of `A` from `x₀`:
+
+* `Metzler.exp_smul_mulVec_nonneg`, `Metzler.exp_smul_mulVec_pos`,
+  `Metzler.sum_exp_smul_mulVec_pos` (`lem:positivity-on-the-reachable-set` of the text):
+  `e^{At} x₀` is nonnegative for `t ≥ 0`, positive on `R` for `t > 0`, and has a positive sum if
+  `x₀ ≠ 0`.
+* `Metzler.exp_smul_mulVec_eq_zero`, `Metzler.restrict_exp_smul_mulVec`
+  (`lem:the-reduced-system`): `e^{At} x₀` vanishes outside `R`, and on `R` it is the state of the
+  reduced system, `e^{Bt} y₀`, where `B` is the reduced matrix and `y₀` is `x₀` restricted to `R`.
 -/
 
 open Matrix NormedSpace

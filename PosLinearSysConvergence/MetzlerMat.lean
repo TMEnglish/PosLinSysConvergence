@@ -13,7 +13,13 @@ import Mathlib.Tactic
 /-!
 # Metzler matrices and nonnegative real matrices
 
-Under construction
+* `Metzler n`: a real square matrix with nonnegative off-diagonal entries
+  (`def:metzler-matrix`). `NonnegRealMatrix n`: one with all entries nonnegative; it is a
+  `Metzler n`.
+* `Metzler.toComplex`: the matrix regarded as a complex matrix.
+* `Metzler.submatrix`: a principal submatrix of a Metzler matrix, again a Metzler matrix.
+* `Metzler.shiftConst` and `Metzler.shift`: the constant `c = ∑ i, |A i i|` and the nonnegative
+  matrix `A + c I`.
 -/
 
 open Matrix

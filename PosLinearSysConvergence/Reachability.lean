@@ -14,7 +14,16 @@ import Mathlib.Tactic
 /-!
 # Reachability in a Metzler matrix
 
-Under construction
+For a Metzler matrix `A` (`def:reachability` of the text):
+
+* `M.Arc j i`: there is an arc from `j` to `i`, that is, `i ≠ j` and `A i j > 0`;
+  `M.Reachable j i`: `i` is reachable from `j` along arcs.
+* `M.reachSet x₀`: the indices reachable from the support of `x₀`. It is not empty if `x₀` is
+  nonzero nonnegative (`Metzler.reachSet_nonempty`).
+* `Metzler.apply_eq_zero_of_mem_of_notMem`: no arc leaves the reachable set
+  (`lem:no-arc-leaves-the-reachable-set`).
+* `M.reduced x₀`: the reduced matrix, the principal submatrix of `A` on the reachable set. It is a
+  Metzler matrix.
 -/
 
 open Matrix

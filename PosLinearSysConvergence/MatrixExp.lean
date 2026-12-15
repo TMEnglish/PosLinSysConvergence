@@ -15,19 +15,20 @@ import Mathlib.Topology.Instances.Matrix
 import Mathlib.Tactic
 
 /-!
-# `lem:the-matrix-exponential`
+# The matrix exponential
 
-The facts about `e^{At}` used by the proof of `thm:main` of the text. Mathlib's matrix
-exponential is `NormedSpace.exp`, and `e^{At}` is written `exp (t • A)`.
+Facts about `e^{At}` for a real or complex square matrix `A` (`lem:the-matrix-exponential` of the
+text). Mathlib's matrix exponential is `NormedSpace.exp`, and `e^{At}` is written `exp (t • A)`.
 
-* `lem:the-matrix-exponential:ode`: `hasDerivAt_exp_smul`, `hasDerivAt_exp_smul_mulVec`.
-* `lem:the-matrix-exponential:unique`: `eq_exp_smul_mulVec_of_hasDerivAt` (a function with the
-  derivative `A x(t)` at every real `t` is `e^{At} x(0)`; the text states this for a solution on
-  `[0, ∞)`).
-* `lem:the-matrix-exponential:semigroup`: `exp_add_smul`.
-* `lem:the-matrix-exponential:shift`: `exp_smul_add_smul_one` (real) and `exp_smul_eq_cexp_smul`
-  (complex).
-* `lem:the-matrix-exponential:eig`: `exp_smul_mulVec_of_mulVec_eq_smul`.
+* the derivative: `hasDerivAt_exp_smul`, `hasDerivAt_exp_smul_apply`, `hasDerivAt_exp_smul_mulVec`;
+* uniqueness: `eq_exp_smul_mulVec_of_hasDerivAt` (a function with the derivative `A x(t)` at every
+  real `t` is `e^{At} x(0)`);
+* the semigroup law `exp_add_smul`, and `exp_zero_smul`;
+* the shift by a multiple of the identity: `exp_smul_add_smul_one`, `exp_smul_eq_shift` (real) and
+  `exp_smul_eq_cexp_smul` (complex);
+* the entrywise power series `hasSum_exp_smul_apply`;
+* the action on an eigenvector, `exp_smul_mulVec_of_mulVec_eq_smul`;
+* from real to complex matrices: `exp_smul_map_ofReal`, `ofReal_exp_smul_apply`.
 
 The statements do not mention a matrix norm; an operator norm is chosen inside the proofs where
 Mathlib's lemmas need one.

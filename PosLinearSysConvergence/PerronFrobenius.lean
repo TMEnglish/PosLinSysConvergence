@@ -15,7 +15,14 @@ import Mathlib.Tactic
 /-!
 # The Perron–Frobenius theorem for nonnegative real matrices and for Metzler matrices
 
-Under construction
+* `NonnegRealMatrix.PerronFrobenius` (`thm:perron-frobenius-for-nonnegative-matrices`): the
+  spectral radius of a nonnegative matrix is an eigenvalue; it has a nonnegative eigenvector; and
+  an eigenvalue with a positive eigenvector is the spectral radius.
+* `Metzler.PerronFrobenius` (`thm:perron-frobenius-for-metzler-matrices`): the same three
+  statements for a Metzler matrix and its spectral abscissa, and a fourth: every other eigenvalue
+  has real part strictly less than the spectral abscissa.
+
+The English statements and proofs are in `Perron-Frobenius.tex`.
 -/
 
 open Matrix

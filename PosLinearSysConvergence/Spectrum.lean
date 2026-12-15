@@ -15,7 +15,15 @@ import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 /-!
 # The spectrum, spectral radius and spectral abscissa of a complex square matrix
 
-Under construction
+For a complex square matrix `B` with at least one row:
+
+* `Spectrum B`: its eigenvalues as a nonempty finite set, with the largest modulus (`radius`) and
+  the largest real part (`abscissa`) of an eigenvalue; `Spectrum.of B` is the spectrum of `B`.
+* `Spectrum.specRadius B` and `Spectrum.specAbscissa B`: the spectral radius and the spectral
+  abscissa, as real numbers.
+* `mod_le_specRadius`, `exists_mod_eq_specRadius`, `specRadius_nonneg`, `re_le_specAbscissa`,
+  `exists_re_eq_specAbscissa`: what they mean, in terms of Mathlib's `spectrum ℂ B`.
+* `Spectrum.gelfand_formula`: Gelfand's formula for `specRadius B`, in real numbers.
 -/
 
 variable {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]

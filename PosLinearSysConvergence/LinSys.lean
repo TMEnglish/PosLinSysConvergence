@@ -12,7 +12,13 @@ public import PosLinearSysConvergence.MatrixExp
 /-!
 # Linear systems as structures
 
-Under construction
+* `LinSys A`: a function `x` of time with `ẋ(t) = A x(t)` at every real `t`. The matrix `A` is a
+  parameter, so `S : LinSys A` reads "`S` is a solution of `ẋ = A x`".
+* `NonzeroNonnegSys A`: a `LinSys A` whose initial state `x 0` is nonzero nonnegative.
+* `LinSys.solution_formula`: `x(t) = e^{At} x(0)` for every real `t`
+  (`prop:formula-for-the-state`).
+* `LinSys.ext_of_init`: a system is determined by its matrix and its initial state.
+* `LinSys.ofInit A x₀`: the system with the matrix `A` and the initial state `x₀`.
 -/
 
 open Matrix NormedSpace

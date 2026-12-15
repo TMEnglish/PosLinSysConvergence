@@ -14,7 +14,17 @@ import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 /-!
 # Eigenpairs of a square matrix
 
-Under construction
+An eigenpair of a matrix `A` is an eigenvalue `val` together with an eigenvector `vec` for it,
+held as one object.
+
+* `EigPair.Abstract A`: an eigenpair over any field; `EigPair.Complex A` and `EigPair.Real A`:
+  over `ℂ` and over `ℝ`.
+* `EigPair.NonnegVec A` and `EigPair.PosVec A`: real eigenpairs whose vector is nonzero
+  nonnegative, respectively positive. The eigenvalue is not constrained, and may be negative.
+* `EigPair.Real.toComplex`: a real eigenpair of `A`, as an eigenpair of `A` regarded as a complex
+  matrix.
+* `val_mem_spectrum`, `exists_of_mem_spectrum`, `mem_spectrum_iff`,
+  `exists_of_exists_mem_spectrum`: the passage between eigenpairs and Mathlib's `spectrum`.
 -/
 
 namespace EigPair

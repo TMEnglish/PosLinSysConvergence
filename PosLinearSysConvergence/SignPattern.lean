@@ -12,7 +12,15 @@ import Mathlib.Tactic
 /-!
 # The sign pattern of the exponential of a Metzler matrix
 
-Under construction
+For a Metzler matrix `A` (`lem:the-sign-pattern-of-e-at` of the text):
+
+* `Metzler.exp_smul_apply_nonneg`: `e^{At} ≥ 0` for `t ≥ 0`;
+* `Metzler.exp_smul_apply_pos`, `Metzler.exp_smul_apply_eq_zero`,
+  `Metzler.exp_smul_apply_pos_iff`: for `t > 0`, the entry `(i, j)` of `e^{At}` is positive
+  exactly when `i` is reachable from `j`, and it is zero otherwise.
+
+As in the text, the proof writes `e^{At} = e^{-ct} e^{Bt}` with the nonnegative matrix
+`B = A + c I` of `M.shift`, and reads the sign off the power series of `e^{Bt}`.
 -/
 
 open Matrix NormedSpace
