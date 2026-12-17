@@ -114,7 +114,7 @@ $\dot{x}(t) = M x(t)$ for all $t \in \R.$
 Suppose also that $x(0)$ is nonzero and nonnegative.
 It follows that
 \begin{enumerate}
-\item $x(t) = e^{Mt} x(0)$ is nonzero and nonnegative real for all $t \ge 0,$ and
+\item $x(t) = e^{M t} x(0)$ is nonzero and nonnegative real for all $t \ge 0,$ and
 \item $\lim_{t \to \infty} \frac{x(t)}{\sum_{i=1}^n x_i(t)} = p$, where $p$ is a nonnegative real 
 eigenvector of $M$.
 \end{enumerate}
@@ -138,6 +138,63 @@ theorem main_theorem (M : Matrix ι ι ℝ) (hM : IsMetzler M) (x : ℝ → ι �
 %\noindent
 %The Lean code for $\mathtt{main\_theorem}$ is parsed and explained in Section~\ref{sec:lean:main}.
 \end{tcolorbox}
+
+
+% =====================================================================
+% TEMPORARY SECTION, added 2026-12-15 at the author's request. It is to be absorbed or removed
+% when the report is reorganized.
+% TODO (TME): cite a source for the ordinary definition and for the standard fact below (for
+% instance the book of Farina and Rinaldi, 2000, which Claude has not consulted).
+\section{On the term \emph{positive linear system} (temporary section)}\label{sec:on-the-term-positive-linear-system}
+% =====================================================================
+
+A real vector is \emph{nonnegative} if every entry of it is nonnegative, and \emph{nonzero nonnegative} if, in addition, it is not the zero vector.
+It is \emph{positive} if every entry of it is positive.
+
+\paragraph{The ordinary meaning.}
+Let $A$ be a real $n \times n$ matrix.
+The linear system $\dot{x} = Ax$ is ordinarily called a \emph{positive linear system} if every solution $x$ of it with a nonnegative initial state $x(0)$ has a nonnegative state $x(t)$ for all $t \ge 0$.
+It is a standard fact that $\dot{x} = Ax$ is a positive linear system in this sense if and only if $A$ is a Metzler matrix (Definition~\ref{def:metzler-matrix}).
+The title of this report uses the term in this sense.
+
+Two features of the ordinary definition matter here.
+\begin{enumerate}
+\item \emph{``Positive'' means nonnegative.}
+The state of a positive linear system need not be a positive vector at any time.
+For example, let $n \ge 2$ and let $M$ be the $n \times n$ zero matrix, which is a Metzler matrix.
+The solution of $\dot{x} = Mx$ with the initial state $x(0) = (1, 0, \dots, 0)^\T$ is constant.
+Its state is nonzero nonnegative at all times, and positive at none.
+Accordingly, the first conclusion of Proposition~\ref{prop:positivity-and-convergence} is that $x(t)$ is nonzero nonnegative for all $t \ge 0$, not that it is positive.
+\item \emph{The definition stipulates nothing about the initial state of a particular solution.}
+Positivity is a property of the system, that is, of the matrix $A$.
+The definition speaks of all nonnegative initial states, the zero vector among them.
+\end{enumerate}
+
+\paragraph{What the results of this report assume.}
+The results of this report concern one solution $x$ of $\dot{x} = Mx$, with $M$ a Metzler matrix, and they assume that its initial state $x(0)$ is nonzero nonnegative.
+The assumption cannot be dropped: if $x(0)$ is the zero vector, then $x(t)$ is the zero vector for all $t$, and the normalized solution $x(t)/\sum_i x_i(t)$ is not defined.
+So the assumption that $x(0)$ is nonzero nonnegative is an addition to the ordinary notion of a positive linear system, not a part of it.
+
+\paragraph{The Lean definitions.}
+In the Lean library, the assumption on $x(0)$ is part of a definition.
+The file \lean{LinSys.lean} has
+\begin{verbatim}
+public structure LinSys (A : Matrix n n ℝ) where
+  x : ℝ → n → ℝ
+  hasDerivAt : ∀ t : ℝ, HasDerivAt x (A *ᵥ x t) t
+
+public structure NonzeroNonnegSys (A : Matrix n n ℝ) extends LinSys A where
+  init_nonzero_nonneg : 0 < x 0
+\end{verbatim}
+A term \verb|S| of the type \verb|LinSys A| consists of a function \verb|S.x| of time and a proof that it has the derivative $A\,x(t)$ at every real $t$.
+A term of the type \verb|NonzeroNonnegSys A| has, in addition, a proof that the initial state is nonzero nonnegative: in Lean's order on real vectors, \verb|0 < x 0| says that every entry of $x(0)$ is nonnegative and at least one entry is positive.
+
+The matrix \verb|A| in these definitions is any real square matrix.
+That it is a Metzler matrix is a separate hypothesis of the theorems, which are stated for \verb|M : Metzler n| and \verb|S : NonzeroNonnegSys M.toMatrix|.
+Thus the Metzler matrix carries the positivity of the system in the ordinary sense, and the structure \lean{NonzeroNonnegSys} carries the assumption on the initial state.
+
+The structure \lean{NonzeroNonnegSys} includes an assumption that the ordinary definition of a positive linear system does not make, and its state need not be a positive vector.
+The name ``positive system'' would have misdescribed it on both counts, so the structure is named for what it requires: a nonzero nonnegative initial state.
 
 
 % =====================================================================
