@@ -6,7 +6,7 @@ import PosLinearSysConvergence
 
 This file repeats the definition and the statement of `Check/Challenge.lean` word for word, and
 proves the statement from the library `PosLinearSysConvergence`: it puts the matrix and the
-function into the library's structures, applies `PosSys.Metzler.positivity_and_convergence`, and
+function into the library's structures, applies `PosSys.positivity_and_convergence`, and
 unpacks the conclusion.
 
 Running `lake comparator` at the root of the project (it reads `comparator.json`) checks that
@@ -43,9 +43,9 @@ theorem main_theorem (M : Matrix ι ι ℝ) (hM : IsMetzler M) (x : ℝ → ι �
   let Mz : PosSys.Metzler ι := ⟨M, hM⟩
   let S : PosSys.NonzeroNonnegSys Mz.toMatrix :=
     { x := x, hasDerivAt := hx, init_nonzero_nonneg := lt_of_le_of_ne h0 (Ne.symm hne) }
-  -- The library's headline result, `PosSys.Metzler.positivity_and_convergence`, which follows
-  -- from its main theorem `PosSys.Metzler.reachability_and_convergence` alone.
-  obtain ⟨h1, p, hp⟩ := Mz.positivity_and_convergence S
+  -- The library's headline result, `PosSys.positivity_and_convergence`, which follows
+  -- from its main theorem `PosSys.reachability_and_convergence` alone.
+  obtain ⟨h1, p, hp⟩ := PosSys.positivity_and_convergence Mz S
   -- Unpacking: `0 < S.x t` says nonnegative and nonzero; `p` is an eigenpair of `M` whose
   -- vector is nonzero nonnegative.
   exact ⟨fun t ht => ⟨(h1 t ht).1, (h1 t ht).2.le, (h1 t ht).2.ne'⟩,

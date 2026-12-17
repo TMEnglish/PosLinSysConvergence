@@ -16,11 +16,11 @@ import Mathlib.Tactic
 The main results. Throughout, `M` is a Metzler matrix and `S : NonzeroNonnegSys M.toMatrix` is a
 system `ẋ = A x` whose initial state is nonzero nonnegative.
 
-* `Metzler.reachability_and_convergence` (`prop:reachability-and-convergence` of the text), the
+* `reachability_and_convergence` (`prop:reachability-and-convergence` of the text), the
   main theorem: the formula for the state, its sign on and off the reachable set, the eigenvalue
   `μ` of the reduced matrix, and the limit of the normalized state, a nonnegative eigenvector of
   `A` associated with `μ`.
-* `Metzler.positivity_and_convergence` (`prop:positivity-and-convergence`), the headline result:
+* `positivity_and_convergence` (`prop:positivity-and-convergence`), the headline result:
   the state stays nonzero nonnegative, and the normalized state tends to a nonnegative eigenvector
   of `A`. It follows from the main theorem alone. `Check/Challenge.lean` states it in plain terms.
 * `Metzler.nonempty_reachSet`: the reachable set from the initial state of such a system is not
@@ -54,7 +54,7 @@ abscissa of the reduced matrix. Then:
 * `μ` is an eigenvalue of the reduced matrix;
 * `x(t) / ∑ᵢ x(t) i` tends, as `t → ∞`, to a nonnegative eigenvector `p` of `A` associated with
   `μ`, whose entries sum to `1` and vanish outside `R`. -/
-public theorem Metzler.reachability_and_convergence (M : Metzler n)
+public theorem reachability_and_convergence (M : Metzler n)
     (S : NonzeroNonnegSys M.toMatrix) :
     let R := M.reachSet (S.x 0)
     let μ := specAbscissa (M.reduced (S.x 0)).toComplex
@@ -94,7 +94,7 @@ public theorem Metzler.reachability_and_convergence (M : Metzler n)
         fun j : M.reachSet (S.x 0) => S.x 0 j := ⟨_, rfl⟩
   have hzpos : ∀ i, 0 < z i := fun i => by
     rw [hz, ← hy 1 i]
-    exact M.exp_smul_mulVec_pos hx₀ zero_lt_one i.2
+    exact M.exp_smul_mulVec_pos hx₀ zero_lt_one i.property
   -- The limit for the positive state `z` (`lem:the-limit-for-a-positive-state`): a nonnegative
   -- eigenvector `q` of `B` associated with `μ`, with entries summing to `1`.
   obtain ⟨q, hqval, hq1, hqlim⟩ := (M.reduced (S.x 0)).tendsto_normalized_of_pos hzpos
@@ -123,7 +123,7 @@ public theorem Metzler.reachability_and_convergence (M : Metzler n)
   obtain ⟨p, hp⟩ : ∃ p : n → ℝ,
       p = fun i => if h : i ∈ M.reachSet (S.x 0) then q.vec ⟨i, h⟩ else 0 := ⟨_, rfl⟩
   rw [← hp] at hpdef hpzero
-  have hpcoe : ∀ j : M.reachSet (S.x 0), p j = q.vec j := fun j => hpdef j j.2
+  have hpcoe : ∀ j : M.reachSet (S.x 0), p j = q.vec j := fun j => hpdef j j.property
   -- The entries of `p` sum to `1`.
   have hpsum : ∑ i, p i = 1 := by
     rw [← sum_coe_eq_sum_of_eq_zero (R := M.reachSet (S.x 0)) (f := p) hpzero, ← hq1]
@@ -195,13 +195,13 @@ Let `A` be a Metzler matrix, and let `x` have the derivative `A x(t)` at every r
 `x(0)` nonzero nonnegative. Then `x(t) = e^{At} x(0)` is nonzero nonnegative for every `t ≥ 0`,
 and `x(t) / ∑ᵢ x(t) i` tends, as `t → ∞`, to a nonnegative eigenvector of `A`.
 
-This follows from `Metzler.reachability_and_convergence` alone. -/
-public theorem Metzler.positivity_and_convergence (M : Metzler n)
+This follows from `reachability_and_convergence` alone. -/
+public theorem positivity_and_convergence (M : Metzler n)
     (S : NonzeroNonnegSys M.toMatrix) :
     (∀ t : ℝ, 0 ≤ t → S.x t = exp (t • M.toMatrix) *ᵥ S.x 0 ∧ 0 < S.x t) ∧
     ∃ p : EigPair.NonnegVec M.toMatrix,
       Tendsto (fun t : ℝ => (∑ i, S.x t i)⁻¹ • S.x t) atTop (𝓝 p.vec) := by
-  obtain ⟨hformula, hpos, hzero, hsum, -, p, -, -, -, hlim⟩ := M.reachability_and_convergence S
+  obtain ⟨hformula, hpos, hzero, hsum, -, p, -, -, -, hlim⟩ := reachability_and_convergence M S
   refine ⟨fun t ht => ⟨hformula t, lt_of_le_of_ne (fun i => ?_) fun h => ?_⟩, p, hlim⟩
   · -- `x(t) ≥ 0`: positive on the reachable set and zero outside it
     rcases ht.eq_or_lt with rfl | htpos

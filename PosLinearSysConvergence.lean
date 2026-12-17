@@ -21,8 +21,8 @@ import PosLinearSysConvergence.Convergence
 
 A Lean 4 formalization, on top of Mathlib. The main results are
 
-* `PosSys.Metzler.reachability_and_convergence`, the main theorem, and
-  `PosSys.Metzler.positivity_and_convergence`, the headline result, in `Convergence.lean`;
+* `PosSys.reachability_and_convergence`, the main theorem, and
+  `PosSys.positivity_and_convergence`, the headline result, in `Convergence.lean`;
 * `PosSys.NonnegRealMatrix.PerronFrobenius` and `PosSys.Metzler.PerronFrobenius`, in
   `PerronFrobenius.lean`.
 

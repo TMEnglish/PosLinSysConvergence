@@ -67,17 +67,17 @@ theorem mem_spectrum_of_pow_mulVec_eq_zero (A : Matrix n n ℂ) {lam : ℂ} {v :
 def MemGenEigenspace (A : Matrix n n ℂ) (lam : ℂ) (v : n → ℂ) : Prop :=
   ∃ k : ℕ, ((A - lam • (1 : Matrix n n ℂ)) ^ k) *ᵥ v = 0
 
-theorem toLin'_sub_smul_one (A : Matrix n n ℂ) (lam : ℂ) :
-    Matrix.toLin' A - lam • (1 : Module.End ℂ (n → ℂ)) =
-      Matrix.toLin' (A - lam • (1 : Matrix n n ℂ)) := by
-  rw [map_sub, map_smul, Matrix.toLin'_one]
-  rfl
+theorem mulVecLin_sub_smul_one (A : Matrix n n ℂ) (lam : ℂ) :
+    Matrix.mulVecLin A - lam • (1 : Module.End ℂ (n → ℂ)) =
+      Matrix.mulVecLin (A - lam • (1 : Matrix n n ℂ)) := by
+  refine LinearMap.ext fun v => ?_
+  simp
 
 /-- `MemGenEigenspace` in terms of Mathlib's generalized eigenspaces of linear maps. -/
 theorem memGenEigenspace_iff {A : Matrix n n ℂ} {lam : ℂ} {v : n → ℂ} :
-    MemGenEigenspace A lam v ↔ v ∈ Module.End.maxGenEigenspace (Matrix.toLin' A) lam := by
-  simp only [MemGenEigenspace, Module.End.mem_maxGenEigenspace, toLin'_sub_smul_one,
-    ← Matrix.toLin'_pow, Matrix.toLin'_apply]
+    MemGenEigenspace A lam v ↔ v ∈ Module.End.maxGenEigenspace (Matrix.mulVecLin A) lam := by
+  simp only [MemGenEigenspace, Module.End.mem_maxGenEigenspace, mulVecLin_sub_smul_one,
+    ← Matrix.mulVecLin_pow, Matrix.mulVecLin_apply]
 
 /-- A nonzero vector of `G_lam` shows that `lam` is an eigenvalue of `A`. -/
 theorem MemGenEigenspace.mem_spectrum {A : Matrix n n ℂ} {lam : ℂ} {v : n → ℂ}
@@ -89,8 +89,8 @@ theorem MemGenEigenspace.mem_spectrum {A : Matrix n n ℂ} {lam : ℂ} {v : n �
 theorem exists_genEigenspace_decomp (A : Matrix n n ℂ) (v : n → ℂ) :
     ∃ f : ℂ →₀ (n → ℂ),
       (∀ lam, MemGenEigenspace A lam (f lam)) ∧ (f.sum fun _ x => x) = v := by
-  have htop := Module.End.iSup_maxGenEigenspace_eq_top (Matrix.toLin' A)
-  have hv : v ∈ ⨆ lam : ℂ, Module.End.maxGenEigenspace (Matrix.toLin' A) lam := by
+  have htop := Module.End.iSup_maxGenEigenspace_eq_top (Matrix.mulVecLin A)
+  have hv : v ∈ ⨆ lam : ℂ, Module.End.maxGenEigenspace (Matrix.mulVecLin A) lam := by
     rw [htop]
     exact Submodule.mem_top
   obtain ⟨f, hf, hsum⟩ := (Submodule.mem_iSup_iff_exists_finsupp _ v).1 hv
@@ -103,36 +103,36 @@ Cayley–Hamilton theorem; and `d = m_lam` (standard fact (ii)). -/
 theorem MemGenEigenspace.pow_rootMultiplicity_mulVec {A : Matrix n n ℂ} {lam : ℂ} {v : n → ℂ}
     (hv : MemGenEigenspace A lam v) :
     ((A - lam • (1 : Matrix n n ℂ)) ^ A.charpoly.rootMultiplicity lam) *ᵥ v = 0 := by
-  have hmem : v ∈ Module.End.maxGenEigenspace (Matrix.toLin' A) lam := memGenEigenspace_iff.1 hv
+  have hmem : v ∈ Module.End.maxGenEigenspace (Matrix.mulVecLin A) lam := memGenEigenspace_iff.1 hv
   -- `N = A - lam I` maps `G_lam` into itself and is nilpotent there
-  have hmaps : ∀ x ∈ Module.End.maxGenEigenspace (Matrix.toLin' A) lam,
-      (Matrix.toLin' A - algebraMap ℂ (Module.End ℂ (n → ℂ)) lam) x ∈
-        Module.End.maxGenEigenspace (Matrix.toLin' A) lam :=
+  have hmaps : ∀ x ∈ Module.End.maxGenEigenspace (Matrix.mulVecLin A) lam,
+      (Matrix.mulVecLin A - algebraMap ℂ (Module.End ℂ (n → ℂ)) lam) x ∈
+        Module.End.maxGenEigenspace (Matrix.mulVecLin A) lam :=
     Module.End.mapsTo_maxGenEigenspace_of_comm
-      (Algebra.mul_sub_algebraMap_commutes (Matrix.toLin' A) lam) lam
+      (Algebra.mul_sub_algebraMap_commutes (Matrix.mulVecLin A) lam) lam
   have hnil := Module.End.isNilpotent_restrict_maxGenEigenspace_sub_algebraMap
-    (Matrix.toLin' A) lam hmaps
+    (Matrix.mulVecLin A) lam hmaps
   -- so, by Cayley–Hamilton, its power `dim G_lam = m_lam` vanishes on `G_lam`
   have hpow := LinearMap.aeval_self_charpoly
-    ((Matrix.toLin' A - algebraMap ℂ (Module.End ℂ (n → ℂ)) lam).restrict hmaps)
+    ((Matrix.mulVecLin A - algebraMap ℂ (Module.End ℂ (n → ℂ)) lam).restrict hmaps)
   rw [hnil.charpoly_eq_X_pow_finrank, map_pow, Polynomial.aeval_X,
-    LinearMap.finrank_maxGenEigenspace_eq, Matrix.charpoly_toLin',
+    LinearMap.finrank_maxGenEigenspace_eq, Matrix.charpoly_mulVecLin,
     Module.End.pow_restrict _ hmaps] at hpow
-  have h := congrArg (fun φ : Module.End ℂ (Module.End.maxGenEigenspace (Matrix.toLin' A) lam) =>
-    ((φ ⟨v, hmem⟩ : Module.End.maxGenEigenspace (Matrix.toLin' A) lam) : n → ℂ)) hpow
+  have h := congrArg (fun φ : Module.End ℂ (Module.End.maxGenEigenspace (Matrix.mulVecLin A) lam) =>
+    ((φ ⟨v, hmem⟩ : Module.End.maxGenEigenspace (Matrix.mulVecLin A) lam) : n → ℂ)) hpow
   simp only [LinearMap.coe_restrict_apply, LinearMap.zero_apply, ZeroMemClass.coe_zero] at h
   -- back to matrices
-  have hN : Matrix.toLin' A - algebraMap ℂ (Module.End ℂ (n → ℂ)) lam =
-      Matrix.toLin' (A - lam • (1 : Matrix n n ℂ)) := by
-    rw [Algebra.algebraMap_eq_smul_one, toLin'_sub_smul_one]
-  rw [hN, ← Matrix.toLin'_pow, Matrix.toLin'_apply] at h
+  have hN : Matrix.mulVecLin A - algebraMap ℂ (Module.End ℂ (n → ℂ)) lam =
+      Matrix.mulVecLin (A - lam • (1 : Matrix n n ℂ)) := by
+    rw [Algebra.algebraMap_eq_smul_one, mulVecLin_sub_smul_one]
+  rw [hN, ← Matrix.mulVecLin_pow, Matrix.mulVecLin_apply] at h
   exact h
 
 /-- The algebraic multiplicity of an eigenvalue is at most the size of the matrix. -/
 theorem rootMultiplicity_charpoly_le_card (A : Matrix n n ℂ) (lam : ℂ) :
     A.charpoly.rootMultiplicity lam ≤ Fintype.card n := by
-  have h := Submodule.finrank_le (Module.End.maxGenEigenspace (Matrix.toLin' A) lam)
-  rwa [LinearMap.finrank_maxGenEigenspace_eq, Matrix.charpoly_toLin',
+  have h := Submodule.finrank_le (Module.End.maxGenEigenspace (Matrix.mulVecLin A) lam)
+  rwa [LinearMap.finrank_maxGenEigenspace_eq, Matrix.charpoly_mulVecLin,
     Module.finrank_fintype_fun_eq_card] at h
 
 /-! ### `lem:entries-of-the-matrix-exponential` -/
