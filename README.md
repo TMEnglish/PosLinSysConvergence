@@ -1,33 +1,45 @@
-# Convergence of the normalized solution in the positive linear system ẋ = Mx
+# Convergence of the normalized solution of the positive linear system ẋ = Mx
 
-A Lean 4 formalization, on top of Mathlib, of the following result.
+Lean formalization of the following headline result and a theorem from which it derives.
 
 > Let `M` be a real square matrix with nonnegative off-diagonal entries (a Metzler matrix), and
 > let `x(t)` solve `ẋ = Mx` from a nonnegative, nonzero initial state. Then the normalized
-> solution `x(t) / Σᵢ xᵢ(t)` converges to a nonnegative eigenvector of `M`. No irreducibility is
-> assumed.
+> solution `x(t) / Σᵢ xᵢ(t)` converges to a nonnegative eigenvector of `M`. It is not assumed
+> that `M` is irreducible.
 
-The library also proves Perron–Frobenius theorems for nonnegative matrices and for Metzler
-matrices, on which the result rests.
+Note that the repository author conducted a number of extensive searches (some on his own, and
+others with the assistance of several frontier AIs) for this result, with search terms expressed
+in the languages of three fields of mathematics, and failed to discover a prior proof. The author
+still finds it hard to believe that a proof has not been published previously. What matters is that
+the theorem has been formalized faithfully, and that its proof has been validated mechanically.
 
-## What is proved
+## The principal theorems that have been proven in Lean
 
-All names are in the namespace `PosSys`.
+Theorem names are in the namespace `PosSys`.
 
-* **The headline result**, `Metzler.positivity_and_convergence`: the state stays nonzero
+* **The headline result**, `positivity_and_convergence`: the state stays nonzero
   nonnegative, and the normalized state converges to a nonnegative eigenvector of `M`. It is
   stated a second time, in terms of Mathlib alone, as `main_theorem` in `Check/Challenge.lean`;
   that is the statement shown on the first page of the text.
-* **The main theorem**, `Metzler.reachability_and_convergence`, from which the headline result
+* **The main theorem**, `reachability_and_convergence`, from which the headline result
   follows. It adds: the formula `x(t) = e^{Mt} x(0)`; which entries of `x(t)` are positive and
   which are zero, in terms of the indices reachable from the support of `x(0)`; and the eigenvalue
   of the limit, which is the spectral abscissa of `M` restricted to the reachable indices.
-* **Perron–Frobenius**, `NonnegRealMatrix.PerronFrobenius` and `Metzler.PerronFrobenius`. For a
-  Metzler matrix: the spectral abscissa is an eigenvalue; it has a nonnegative eigenvector; an
-  eigenvalue with a positive eigenvector is the spectral abscissa; and every other eigenvalue has
-  real part strictly less than the spectral abscissa.
 
-## Where things are
+## Longstanding auxiliary theorems not yet provided by Mathlib
+
+The repository's Lean library also provides Perron–Frobenius theorems, with no assumption of
+irreducibility, for
+
+* non-negative real matrices, `NonnegRealMatrix.PerronFrobenius`; and
+* Metzler (essentially nonnegative) matrices, `Metzler.PerronFrobenius`.
+
+The proofs of the principal theorems invoke these longstanding results, which are not provided by
+the current stable release of Mathlib (v4.37.0). The repository author has verified that the Lean
+statements of the theorems are faithful to the English statements.
+
+
+## The Lean modules and their contents
 
 Each module is listed after those it depends on.
 
@@ -56,7 +68,7 @@ Outside the library:
 | `Positive linear system convergence.tex`, `.pdf` | the text: the result and its proof in ordinary mathematical language |
 | `Perron-Frobenius.tex`, `.pdf` | the Perron–Frobenius theorems and their proofs in ordinary mathematical language |
 
-## The check with Comparator
+## Proof validation using Comparator
 
 A reader who wants to know what has been proved need only read `Check/Challenge.lean`: one
 definition and one statement, in terms of Mathlib alone.
@@ -83,9 +95,9 @@ lake comparator --paranoid
 
 (Comparator's sandbox needs Linux; it is not available on macOS.)
 
-## Building and checking
+## Building and checking the Lean library
 
-The project uses Lean 4.36.0 and Mathlib v4.36.0; the versions are fixed by `lean-toolchain` and
+The project uses Lean 4.37.0 and Mathlib v4.37.0; the versions are fixed by `lean-toolchain` and
 `lake-manifest.json`. With [elan](https://github.com/leanprover/elan) installed:
 
 ```
@@ -94,36 +106,53 @@ lake build            # compile and check the library
 lake build Check      # compile the challenge and check its solution
 ```
 
-The library and the solution build without `sorry`; the challenge uses `sorry` by design, in
-place of the proof. To see which axioms the main theorem depends on, put
+The library and the solution build without `sorry`; the challenge puts `sorry` in place of the
+proof. To see which axioms the main theorem depends on, place
 
 ```lean
 import PosLinearSysConvergence
-#print axioms PosSys.Metzler.reachability_and_convergence
+#print axioms PosSys.reachability_and_convergence
 ```
 
-in a file `Axioms.lean` and run `lake env lean Axioms.lean`. The answer is `propext`,
+in a file `Axioms.lean` and run `lake env lean Axioms.lean`. The only correct result is `propext`,
 `Classical.choice` and `Quot.sound`, the standard axioms of classical mathematics in Lean.
 
-## The texts
+## Reports on theorems and their formalizations
 
-`Positive linear system convergence` and `Perron-Frobenius` are drafts under revision. The Lean
-files refer to their items by tag, such as `prop:reachability-and-convergence`.
+`Positive linear system convergence.tex` and `Perron-Frobenius.tex` are drafts under revision.
+Corresponding PDF renderings are included in the repository. When finished, the reports will
+clearly identify what the repository author has validated and what he has not. Comments in the
+Lean files refer to items in the reports by their LaTeX tags, e.g.,
+`prop:reachability-and-convergence`.
 
-The section on related work of the first text reports a search for earlier work. It was written by
-Claude Fable 5.2 (Anthropic) and has not been validated by the author. The convergence may not be
-new: that section reports that Mandl (1959, 1960) stated it in the language of Markov chains.
+## Authorship and the use of artificial intelligence (AI)
 
-## Authorship and the use of AI
+The repository author, Thomas M. English (TME), has verified
 
-The author of this repository and of the accompanying texts is Thomas M. English, who alone is
-responsible for them.
+* that the Lean statements of the principal theorems and the auxiliary Perron-Frobenius theorems
+  are faithful to the English(-language) statements, and
+* that the Lean proofs of the principal theorems have been validated mechanically.
 
-Claude Fable 5.2 (Anthropic), a large language model, wrote most of the Lean code of
-`PosLinearSysConvergence` and the files of `Check`, the first drafts of the texts, and the
-sections of the first text on the Lean formalization and on related work, under the author's
-direction. The author designed the structures of the library and edited some of its files by hand.
-The section "Use of artificial intelligence" of the first text gives the details.
+The project is very much his, though the bulk of the repository content was generated by an AI,
+Anthropic's Claude Fable 5.2, running in the Claude Code harness. A crucial aspect of the harness
+is that it includes memory: Claude adapts over time by taking notes and later reading them.
+
+The contributions of the author and Claude (Code) to the project are much more a matter of process
+than of product. Note that the author has engaged in side discussions with other AIs throughout.
+(*More to come.*)
+
+
+**Origin of the English (quasi-formal) theorems.**
+Interacting with an instance of Anthropic's Claude Fable 5.2 AI through a chat interface, TME
+stated the headline theorem and provided a sound proof idea. Claude generated an apparent proof
+of a theorem providing more details in the conclusion than requested. The headline theorem follows
+easily from the more detailed theorem (now called the main theorem). Claude deviated from the proof
+idea in one step, indicating that the change made the argument easier. It subsequently improved the
+proof and its presentation by acting on feedback from OpenAI's ChatGPT 6.2 Astra (which included
+a remark that the proof was clever), and then improved them further by acting on feedback from
+Google's Gemini 4 Neon. TME read the feedback in each stage, and judged it to be sensible before
+relaying it to Claude. The end product of the process was the starting point for a Lean
+formalization project — TME's very first.
 
 ## License
 
