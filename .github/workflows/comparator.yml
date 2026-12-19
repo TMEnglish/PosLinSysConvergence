@@ -60,7 +60,7 @@ jobs:
           git log -1 --format='commit %H'
           # The challenge is the file the author read and approved; any change to it must be
           # deliberate, and shows up here.
-          echo "cfa58d9078d728ec59e0a0ecff49c360a6fc0b1528a600e0c0bf9a976477a3f2  Check/Challenge.lean" | sha256sum -c
+          echo "540ed4960573390ef885478edc14abf0a5e4d60f55ac700cd4cc337c36d682ee  Check/Challenge.lean" | sha256sum -c
 
       - name: Download the compiled Mathlib
         run: lake exe cache get

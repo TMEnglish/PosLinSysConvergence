@@ -1,17 +1,21 @@
 # Convergence of the normalized solution of the positive linear system ẋ = Mx
 
-Lean formalization of the following headline result and a theorem from which it derives.
+Lean formalization of the following headline proposition and a theorem from which it derives.
 
 > Let `M` be a real square matrix with nonnegative off-diagonal entries (a Metzler matrix), and
-> let `x(t)` solve `ẋ = Mx` from a nonnegative, nonzero initial state. Then the normalized
-> solution `x(t) / Σᵢ xᵢ(t)` converges to a nonnegative eigenvector of `M`. It is not assumed
-> that `M` is irreducible.
+> let `x(t)` solve `ẋ = Mx` from a nonzero nonnegative initial state. Then the normalized
+> solution `x(t) / Σᵢ xᵢ(t)` converges to a nonnegative eigenvector `p` of `M`. The eigenvalue
+> associated with `p` is `Σⱼ pⱼ mⱼ`, where `mⱼ` is the `j`-th column sum of `M`. It is not
+> assumed that `M` is irreducible.
 
-Note that the repository author conducted a number of extensive searches (some on his own, and
-others with the assistance of several frontier AIs) for this result, with search terms expressed
-in the languages of three fields of mathematics, and failed to discover a prior proof. The author
-still finds it hard to believe that a proof has not been published previously. What matters is that
-the theorem has been formalized faithfully, and that its proof has been validated mechanically.
+This is a straightforward corollary of Theorem 5.1 (with Remark 2.1) in:
+
+> N. Champagnat and D. Villemonais (2026), "Quasi-stationary distributions in reducible state spaces."
+> Advances in Applied Probability, 58(3), 956–992. DOI: 10.1017/apr.2025.10045 (published online
+> December 2025; arXiv:2201.10151).
+
+What matters here is that the headline proposition has been formalized faithfully, and that its
+proof has been validated mechanically.
 
 ## The principal theorems that have been proven in Lean
 

@@ -25,6 +25,8 @@ held as one object.
   matrix.
 * `val_mem_spectrum`, `exists_of_mem_spectrum`, `mem_spectrum_iff`,
   `exists_of_exists_mem_spectrum`: the passage between eigenpairs and Mathlib's `spectrum`.
+* `Abstract.val_eq_sum_vec_mul_colSum`: if the entries of the eigenvector sum to `1`, then the
+  eigenvalue is the sum of the column sums of `A`, weighted by the entries of the eigenvector.
 -/
 
 namespace EigPair
@@ -72,6 +74,22 @@ public theorem Abstract.exists_of_exists_mem_spectrum {A : Matrix n n K} {p : K 
   let ⟨_, hμ, hp⟩ := h
   let ⟨e, he⟩ := Abstract.exists_of_mem_spectrum hμ
   ⟨e, he ▸ hp⟩
+
+omit [DecidableEq n] in
+/-- If the entries of an eigenvector `p` of `A` sum to `1`, then its eigenvalue is `∑ⱼ pⱼ mⱼ`,
+where `mⱼ` is the `j`-th column sum of `A`. -/
+public theorem Abstract.val_eq_sum_vec_mul_colSum {A : Matrix n n K} (e : Abstract A)
+    (h : ∑ i, e.vec i = 1) : e.val = ∑ j, e.vec j * ∑ i, A i j := by
+  -- Sum the entries of `A p = λ p`: the right side gives `λ`, the left side `∑ᵢ ∑ⱼ Aᵢⱼ pⱼ`.
+  calc e.val = ∑ i, (e.val • e.vec) i := by
+        simp only [Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum, h, mul_one]
+    _ = ∑ i, ∑ j, A i j * e.vec j := by
+        rw [← e.mulVec_eq]
+        rfl
+    _ = ∑ j, e.vec j * ∑ i, A i j := by
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [← Finset.sum_mul, mul_comm]
 
 
 /-- A complex eigenvector `vec` of `A`, with its eigenvalue `val`. -/

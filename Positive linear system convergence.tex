@@ -75,7 +75,7 @@
 
 \setlist[enumerate,1]{label=\textup{(\alph*)}, leftmargin=2.2em}
 
-\title{Convergence of the normalized solution \\ of the positive linear system $\dot{x} = Mx$}
+\title{[Under revision:] Convergence of the normalized solution \\ of the positive linear system $\dot{x} = Mx$}
 \author{Thomas M. English\footnote{Under direction and supervision by the author, Claude Fable 5.2 (Anthropic) assisted greatly. The author takes full responsibility for the body of this report (appendices excepted). Correspondence: Tom.English.PhD@gmail.com}}
 \date{\DTMusedate{znow}, \DTMtwodigits{\DTMfetchhour{znow}}:\DTMtwodigits{\DTMfetchminute{znow}}~UTC}
 
@@ -85,13 +85,12 @@
 \begin{abstract}
 \noindent
 Let $M$ be a Metzler matrix, and let $x(t)$ be the solution of $\dot{x} = Mx$ from a nonzero, nonnegative real initial state $x(0) .$
-We prove that the normalized solution
-$x(t)/\sum_i x_i(t)$ converges to a nonnegative real eigenvector of $M$, without assuming irreducibility.
+Making no further assumption about $M,$ we prove that the normalized solution
+$x(t)/\sum_i x_i(t)$ converges to a nonnegative real eigenvector $p$ of  $M$ associated with the eigenvalue $\sum_j p_j m_j,$ where $m_j$ is the $j$-th column sum of $M.$
 Furthermore, we use Lean~4 tools to formalize and mechanically validate the proof.
-Extensive literature searches have not uncovered a prior proof of the result.
 \end{abstract}
 
-\vfill
+%\vfill
 \begin{tcolorbox}[colback=white, left=2mm, right=2mm,
     fontupper=\fontsize{10.4pt}{12.7pt}\selectfont,
     title={Lean formalization of the \emph{Metzler matrix} definition and the convergence result}]
@@ -104,21 +103,21 @@ def IsMetzler (M : Matrix ι ι ℝ) : Prop :=
   ∀ i j, i ≠ j → 0 ≤ M i j
 \end{verbatim}
 
-\vskip 10pt
+%\vskip 10pt
 
 
-\begin{proposition}[Positivity and convergence] \label{prop:positivity-and-convergence}
+\begin{proposition} \label{prop:headline}
 Suppose that $M$ is an $n \times n$ Metzler matrix,
 and that $x(t) \in \R^n$ has derivative
 $\dot{x}(t) = M x(t)$ for all $t \in \R.$
-Suppose also that $x(0)$ is nonzero and nonnegative.
+Suppose also that $x(0)$ is nonzero nonnegative, and let $m_j = \sum_{i=1}^n M_{ij}$ for $j = 1, 2, \ldots,  n.$
 It follows that
 \begin{enumerate}
 \item $x(t) = e^{M t} x(0)$ is nonzero and nonnegative real for all $t \ge 0,$ and
-\item $\lim_{t \to \infty} \frac{x(t)}{\sum_{i=1}^n x_i(t)} = p$, where $p$ is a nonnegative real 
-eigenvector of $M$.
+\item $\lim_{t \to \infty} {x(t)}/{\sum_{i=1}^n x_i(t)} = p$, where $p$ is a nonnegative real 
+eigenvector of $M$ associated with eigenvalue $\sum_{i=1}^n p_i m_i.$
 \end{enumerate}
-\end{proposition}
+\end{proposition} % prop:headline
 
 %\hrule
 
@@ -129,15 +128,98 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 theorem main_theorem (M : Matrix ι ι ℝ) (hM : IsMetzler M) (x : ℝ → ι → ℝ)
     (hx : ∀ t : ℝ, HasDerivAt x (M *ᵥ x t) t)
     (h0 : ∀ i, 0 ≤ x 0 i) (hne : x 0 ≠ 0) :
+    let m : ι → ℝ := fun j => ∑ i, M i j
     (∀ t : ℝ, 0 ≤ t → x t = exp (t • M) *ᵥ x 0 ∧ (∀ i, 0 ≤ x t i) ∧ x t ≠ 0) ∧
     ∃ p : ι → ℝ,
       Tendsto (fun t : ℝ => (∑ i, x t i)⁻¹ • x t) atTop (𝓝 p) ∧
-        (∀ i, 0 ≤ p i) ∧ p ≠ 0 ∧ ∃ μ : ℝ, M *ᵥ p = μ • p 
+        (∀ i, 0 ≤ p i) ∧ p ≠ 0 ∧ M *ᵥ p = (∑ i, p i * m i) • p 
 \end{verbatim}
 
 %\noindent
 %The Lean code for $\mathtt{main\_theorem}$ is parsed and explained in Section~\ref{sec:lean:main}.
 \end{tcolorbox}
+
+\section{The main result} \label{sec:main-result}
+
+The headline result (Proposition~\ref{prop:headline}) is a corollary of our main result (Proposition~\ref{prop:main}), to be stated in this section.
+The main result provides much more information about the convergence of the normalized state than the headline result does.
+
+\subsection{Formal preliminaries}  \label{sec:main-result:formal-preliminaries}
+\paragraph{Notation.}
+For a real vector or matrix $A$: $A \ge 0$ means that every entry of $A$ is nonnegative;
+$A \gnz 0$ means that $A \ge 0$ and $A \ne 0$; and $A \gg 0$ means that every entry of $A$ is
+positive. The entry of a matrix $A$ in row $i$ and column $j$ is $A_{ij}$, also written
+$(A)_{ij}$. $I$ is the identity matrix, $\one$ is the column vector of ones, and $e_j$ is the
+$j$th standard basis vector, each of the appropriate dimension. Let $R$ be a nonempty subset of
+$\{1,\dots,n\}$, with elements $r_1 < r_2 < \dots < r_m$. For a vector $x \in \R^n$,
+$x_R \in \R^m$ is the vector with entries $(x_R)_a = x_{r_a}$; for a matrix
+$M \in \R^{n \times n}$, $M_{RR} \in \R^{m \times m}$ is the matrix with entries
+$(M_{RR})_{ab} = M_{r_a r_b}$. $\Re\lambda$ is the real part of the complex number $\lambda$.
+
+\paragraph{Terms and conventions.}
+
+Let $A$ be a complex $n \times n$ matrix; a real matrix is a special case. A complex number
+$\lambda$ is an \emph{eigenvalue} of $A$ if $Av = \lambda v$ for some nonzero vector
+$v \in \C^n$, and every such $v$ is an \emph{eigenvector} of $A$ for the eigenvalue $\lambda$.
+The \emph{algebraic multiplicity} of an eigenvalue $\lambda$ of $A$ is its multiplicity as a root
+of the characteristic polynomial $\det(zI - A)$, a polynomial in the variable $z$.
+
+Let $A$ be a real $n \times n$ matrix. A \emph{solution of $\dot{x} = Ax$} is a differentiable
+function $x \colon [0,\infty) \to \R^n$ such that $\dot{x}(t) = A x(t)$ for every $t \ge 0$; at
+$t = 0$ the derivative is the derivative from the right. The vector $x(0)$ is the
+\emph{initial state} of the solution.
+
+A power with exponent $0$ has the value $1$ whatever its base: $t^{0} = 1$ for every number $t$,
+the number $0$ included, and $A^{0} = I$ for every square matrix $A$, the zero matrix included.
+
+\begin{definition}[Reachability]\label{def:reachability}
+Let $M$ be a real $n \times n$ matrix, and let $i, j \in \{1,\dots,n\}$. There is an \emph{arc}
+from $j$ to $i$ in $M$ if $i \ne j$ and $M_{ij} > 0$. The index $i$ is \emph{reachable from} $j$
+in $M$ if $i = j$, or if there are an integer $r \ge 1$ and indices
+$j = i_0, i_1, \dots, i_r = i$ with an arc from $i_{s-1}$ to $i_s$ in $M$ for each
+$s = 1,\dots,r$.
+
+For any vector $x_0 \gnz 0$ in $\R^n\!,$ the \emph{reachable set} of $M$ from $x_0$ is 
+$$R_M(x_0) = \{\, i : i \text{ is reachable in $M$ from some } j \in \supp(x_0) \,\},$$
+where $\supp(x_0) = \{ j : (x_0)_j > 0 \}$ is the \emph{support} of $x_0.$
+The support is nonempty because $x_0 \gnz 0$ has at least one positive component.
+Furthermore, $\supp(x_0) \subseteq R$ holds because every index is
+reachable from itself. 
+\end{definition}
+
+%\paragraph{On the significance of reachability.} 
+\begin{remark}[Significance of reachability]\label{rem:significance-of-reachability}
+In what follows, the reachable set $R = R_M(x(0))$ indexes the components of the state vector $x(t)$ in the system $\dot{x} = M x,$ $M$ Metzler, that are positive at all times $t > 0.$ 
+The components indexed by  $i \notin R \supseteq \supp(x(0))$ are zero at time $t=0,$
+ and remain zero for all $t \geq 0.$
+Thus the reduced system $\dot{x}_R = M_{\!RR} \: x_{\!R}$ expresses the derivatives of the components of the state $x$ that are not constantly equal to zero.
+\end{remark}
+
+\subsection{Statement of the main result} \label{sec:main-result:statement-of-the-main-result}
+
+
+\begin{proposition}\label{prop:main}
+Suppose that $M$ is an $n \times n$ Metzler matrix,
+and that $x(t) \in \R^n$ has derivative
+$\dot{x}(t) = M x(t)$ for all $t \in \R.$
+Suppose also that $x(0)$ is nonzero nonnegative.
+Let $R = R_M(x(0))$ be the reachable set of $M$ from $x(0),$
+and let $\bar{R}$ be the complement of $R$ in $\{1, \dots, n\}.$
+Finally, let $A = M_{RR},$ $z = x_R,$ and $\bar{z} = x_{\bar{R}}.$
+It follows that
+\begin{enumerate}
+\item $\bar{z}(0) = 0,$  $z(0)$ is nonzero nonnegative, and $1 \leq |R| \leq n$;
+\item  $A$ is a $|R| \times |R|$ Metzler matrix;
+\item  $x(t) = e^{M t} x(0),$ $\bar{z}(t) = \left( e^{M t} x(0) \right)_{\bar{R}}= 0,$ and $z(t) = \left( e^{M t} x(0) \right)_R = e^{A t} z(0)$ for all $t \in \R;$
+\item $z(t)$ is strictly positive for all $t > 0;$
+\item $\lim_{t \to \infty} z(t) / \sum_{i=1}^{|R|} z_i(t) = q$ with  $\sum_{i = 1}^{|R|} q_i = 1$;
+\item $q$  is a nonnegative real eigenvector of $A$ associated with real eigenvalue $\mu = (\one^\top A)\, q$ equal to the spectral abscissa of $A$; 
+\item $\lim_{t \to \infty} {x(t)}/{\sum_{i=1}^n x_i(t)} = p$ with $p_R = q,$ $p_{\bar{R}} = 0,$ and $\sum_{i=1}^n p_i = 1$; and
+\item $p$ is a nonnegative real eigenvector of $M$ associated with eigenvalue $\mu = (\one^\top M)\, p = (\one^\top A)\, q.$ 
+\end{enumerate}
+\end{proposition} % prop:main
+
+
 
 
 % =====================================================================
@@ -164,7 +246,7 @@ The state of a positive linear system need not be a positive vector at any time.
 For example, let $n \ge 2$ and let $M$ be the $n \times n$ zero matrix, which is a Metzler matrix.
 The solution of $\dot{x} = Mx$ with the initial state $x(0) = (1, 0, \dots, 0)^\T$ is constant.
 Its state is nonzero nonnegative at all times, and positive at none.
-Accordingly, the first conclusion of Proposition~\ref{prop:positivity-and-convergence} is that $x(t)$ is nonzero nonnegative for all $t \ge 0$, not that it is positive.
+Accordingly, the first conclusion of Proposition~\ref{prop:headline} is that $x(t)$ is nonzero nonnegative for all $t \ge 0$, not that it is positive.
 \item \emph{The definition stipulates nothing about the initial state of a particular solution.}
 Positivity is a property of the system, that is, of the matrix $A$.
 The definition speaks of all nonnegative initial states, the zero vector among them.
@@ -244,7 +326,7 @@ So the proposition is that for all $i$ and $j$, if $i \ne j$ then $0 \le M_{ij}$
 This is the condition of Definition~\ref{def:metzler-matrix}, that $M_{ij} \ge 0$ holds for all $i \ne j$.
 
 \subsection{The main theorem}\label{sec:lean:main}
-This subsection goes through the Lean statement that accompanies Proposition~\ref{prop:positivity-and-convergence}, piece by piece, and says how each piece is read.
+This subsection goes through the Lean statement that accompanies Proposition~\ref{prop:headline}, piece by piece, and says how each piece is read.
 The statement is that of \lean{main_theorem} in the file \lean{Main.lean}.
 There it lies in the namespace \lean{PosLinearSys}, so its full name is \lean{PosLinearSys.main_theorem}.
 Likewise, the full name of \lean{IsMetzler}, which is defined in the file \lean{Defs.lean}, is \lean{PosLinearSys.IsMetzler}.
@@ -256,7 +338,7 @@ In the file, the statement is followed by \verb|:= by| and the proof.
 \caption{Key to Lean expressions in the formalization}
   \label{tab:lean-math}
 \begin{tabular}{ll}
-Lean & Proposition~\ref{prop:positivity-and-convergence} \\
+Lean & Proposition~\ref{prop:headline} \\
 \hline
 \verb|x t i| & $x_i(t)$ \\
 \verb|M *ᵥ x t| & $M x(t)$ \\
@@ -281,7 +363,7 @@ Two of the items are objects: \verb|M| is a matrix, and \verb|x| is a function.
 The other four are assumptions: \verb|hM|, \verb|hx|, \verb|h0| and \verb|hne| are names, and what follows the colon after each name is the fact assumed.
 The colon that separates what is given from what is concluded is the one after \verb|(hne : x 0 ≠ 0)|.
 The conclusion has the form \verb|(...) ∧ ∃ p : ι → ℝ, ...|, where \verb|∧| is ``and''.
-Its two parts are the two conclusions of Proposition~\ref{prop:positivity-and-convergence}.
+Its two parts are the two conclusions of Proposition~\ref{prop:headline}.
 
 \paragraph{The context.}
 \begin{verbatim}
@@ -300,7 +382,7 @@ It does not restrict \verb|ι|: in Lean's classical logic, equality is decidable
 
 The type \verb|ι| may be empty, which is the case $n = 0$.
 Then the only vector is the zero vector, the assumption \verb|hne| cannot hold, and the theorem says nothing.
-The same is true of Proposition~\ref{prop:positivity-and-convergence} with $n = 0$.
+The same is true of Proposition~\ref{prop:headline} with $n = 0$.
 
 \paragraph{What is given.}
 \begin{verbatim}
@@ -339,14 +421,14 @@ Here \verb|t • M| is the matrix $M$ multiplied by the scalar $t$, and \verb|ex
 As before, the application of a function comes first: the right-hand side is read \verb|(exp (t • M)) *ᵥ (x 0)|.
 The second is that every entry of $x(t)$ is nonnegative.
 The third is that $x(t)$ is not the zero vector.
-This is the first conclusion of Proposition~\ref{prop:positivity-and-convergence}.
+This is the first conclusion of Proposition~\ref{prop:headline}.
 \begin{verbatim}
 ∃ p : ι → ℝ,
   Tendsto (fun t : ℝ => (∑ i, x t i)⁻¹ • x t) atTop (𝓝 p) ∧
     (∀ i, 0 ≤ p i) ∧ p ≠ 0 ∧ ∃ μ : ℝ, M *ᵥ p = μ • p
 \end{verbatim}
 There is a vector $p$ for which four things hold.
-This $p$ is the $p$ of Proposition~\ref{prop:positivity-and-convergence}.
+This $p$ is the $p$ of Proposition~\ref{prop:headline}.
 
 The first of the four is the limit.
 \verb|fun t : ℝ => ...| is the function that takes a real number $t$ to the value of the expression after the arrow.
@@ -355,12 +437,12 @@ So the function is $t \mapsto x(t) / \sum_i x_i(t)$.
 \verb|Tendsto f atTop (𝓝 p)| says that $f(t)$ tends to $p$ as $t \to \infty$: for every neighborhood $U$ of $p$ there is a $T$ such that $f(t) \in U$ for all $t \ge T$.
 (\verb|atTop| stands for ``as the argument grows without bound'' and \verb|𝓝 p| for the neighborhoods of $p$.)
 For vectors this is convergence of each entry.
-Lean says that there is a $p$ to which the function tends, where Proposition~\ref{prop:positivity-and-convergence} says that the limit is equal to $p$.
+Lean says that there is a $p$ to which the function tends, where Proposition~\ref{prop:headline} says that the limit is equal to $p$.
 The two say the same, because a function has at most one limit.
 
 The other three of the four are that every entry of $p$ is nonnegative, that $p$ is not the zero vector, and that $M p = \mu p$ for some real number $\mu$.
 The last two together say that $p$ is an eigenvector of $M$.
-This is the second conclusion of Proposition~\ref{prop:positivity-and-convergence}.
+This is the second conclusion of Proposition~\ref{prop:headline}.
 
 \subsection{What Mathlib supplies}\label{sec:lean:mathlib}
 
@@ -371,55 +453,6 @@ This is the second conclusion of Proposition~\ref{prop:positivity-and-convergenc
 \section{Setting and main result}\label{sec:setting}
 % =====================================================================
 
-\paragraph{Notation.}
-For a real vector or matrix $A$: $A \ge 0$ means that every entry of $A$ is nonnegative;
-$A \gnz 0$ means that $A \ge 0$ and $A \ne 0$; and $A \gg 0$ means that every entry of $A$ is
-positive. The entry of a matrix $A$ in row $i$ and column $j$ is $A_{ij}$, also written
-$(A)_{ij}$. $I$ is the identity matrix, $\one$ is the column vector of ones, and $e_j$ is the
-$j$th standard basis vector, each of the appropriate dimension. Let $R$ be a nonempty subset of
-$\{1,\dots,n\}$, with elements $r_1 < r_2 < \dots < r_m$. For a vector $x \in \R^n$,
-$x_R \in \R^m$ is the vector with entries $(x_R)_a = x_{r_a}$; for a matrix
-$M \in \R^{n \times n}$, $M_{RR} \in \R^{m \times m}$ is the matrix with entries
-$(M_{RR})_{ab} = M_{r_a r_b}$. $\Re\lambda$ is the real part of the complex number $\lambda$.
-
-\paragraph{Terms and conventions.}
-
-Let $A$ be a complex $n \times n$ matrix; a real matrix is a special case. A complex number
-$\lambda$ is an \emph{eigenvalue} of $A$ if $Av = \lambda v$ for some nonzero vector
-$v \in \C^n$, and every such $v$ is an \emph{eigenvector} of $A$ for the eigenvalue $\lambda$.
-The \emph{algebraic multiplicity} of an eigenvalue $\lambda$ of $A$ is its multiplicity as a root
-of the characteristic polynomial $\det(zI - A)$, a polynomial in the variable $z$.
-
-Let $A$ be a real $n \times n$ matrix. A \emph{solution of $\dot{x} = Ax$} is a differentiable
-function $x \colon [0,\infty) \to \R^n$ such that $\dot{x}(t) = A x(t)$ for every $t \ge 0$; at
-$t = 0$ the derivative is the derivative from the right. The vector $x(0)$ is the
-\emph{initial state} of the solution.
-
-A power with exponent $0$ has the value $1$ whatever its base: $t^{0} = 1$ for every number $t$,
-the number $0$ included, and $A^{0} = I$ for every square matrix $A$, the zero matrix included.
-
-\begin{definition}[Reachability]\label{def:reachability}
-Let $M$ be a real $n \times n$ matrix, and let $i, j \in \{1,\dots,n\}$. There is an \emph{arc}
-from $j$ to $i$ in $M$ if $i \ne j$ and $M_{ij} > 0$. The index $i$ is \emph{reachable from} $j$
-in $M$ if $i = j$, or if there are an integer $r \ge 1$ and indices
-$j = i_0, i_1, \dots, i_r = i$ with an arc from $i_{s-1}$ to $i_s$ in $M$ for each
-$s = 1,\dots,r$.
-
-For any vector $x_0 \gnz 0$ in $\R^n\!,$ the \emph{reachable set} of $M$ from $x_0$ is 
-$$R_M(x_0) = \{\, i : i \text{ is reachable in $M$ from some } j \in \supp(x_0) \,\},$$
-where $\supp(x_0) = \{ j : (x_0)_j > 0 \}$ is the \emph{support} of $x_0.$
-The support is nonempty because $x_0 \gnz 0$ has at least one positive component.
-Furthermore, $\supp(x_0) \subseteq R$ holds because every index is
-reachable from itself. 
-\end{definition}
-
-%\paragraph{On the significance of reachability.} 
-\begin{remark}[Significance of reachability]\label{rem:significance-of-reachability}
-In what follows, the reachable set $R = R_M(x(0))$ indexes the components of the state vector $x(t)$ in the system $\dot{x} = M x,$ $M$ Metzler, that are positive at all times $t > 0.$ 
-The components indexed by  $i \notin R \supseteq \supp(x(0))$ are zero at time $t=0,$
- and remain zero for all $t \geq 0.$
-Thus the reduced system $\dot{x}_R = M_{\!RR} \: x_{\!R}$ expresses the derivatives of the components of the state $x$ that are not constantly equal to zero.
-\end{remark}
 
 
 
@@ -823,15 +856,15 @@ $2$. For $x(0) \gg 0$ they give $R = \{1,2\}$, $\mu = 2$ and $p^* = e_2$.
 
 
 % =====================================================================
-\section{Proof of Proposition~\ref{prop:positivity-and-convergence}}\label{sec:proof-of-positivity-and-convergence}
+\section{Proof of Proposition~\ref{prop:headline}}\label{sec:proof-of-positivity-and-convergence}
 % =====================================================================
 
-Proposition~\ref{prop:positivity-and-convergence} follows from two propositions.
+Proposition~\ref{prop:headline} follows from two propositions.
 Proposition~\ref{prop:formula-for-the-state} gives the formula $x(t) = e^{Mt} x(0)$.
 Proposition~\ref{prop:reachability-and-convergence} starts from that formula; it says which entries of $x(t)$ are positive, and it identifies the limit of $x(t) / \sum_{i=1}^n x_i(t)$.
-Each of the two is shown with its Lean formalization, as Proposition~\ref{prop:positivity-and-convergence} is where it is stated.
+Each of the two is shown with its Lean formalization, as Proposition~\ref{prop:headline} is where it is stated.
 
-The section follows the order of dependence: Proposition~\ref{prop:formula-for-the-state}, five lemmas, Proposition~\ref{prop:reachability-and-convergence}, and last the proof of Proposition~\ref{prop:positivity-and-convergence}.
+The section follows the order of dependence: Proposition~\ref{prop:formula-for-the-state}, five lemmas, Proposition~\ref{prop:reachability-and-convergence}, and last the proof of Proposition~\ref{prop:headline}.
 The notation, the terms and Definition~\ref{def:reachability} are those of Section~\ref{sec:setting}, and the lemmas of Section~\ref{sec:background} are used as they stand.
 
 \subsection{The formula for the state}\label{sec:proof-pc:formula}
@@ -1053,41 +1086,24 @@ Finally $q \ge 0$ and $\one^\T q = 1$ by the definition of $q$, and $Bq = \mu q$
 
 \subsection{Reachability and convergence}\label{sec:proof-pc:reachability}
 
-\begin{tcolorbox}[breakable, colback=white, left=2mm, right=2mm,
-    fontupper=\fontsize{10.4pt}{12.7pt}\selectfont,
-    title={Lean formalization of reachability and convergence}]
 \begin{proposition}[Reachability and convergence]\label{prop:reachability-and-convergence}
 Suppose that $M$ is an $n \times n$ Metzler matrix,
-that $x_0 \in \R^n$ is nonzero and nonnegative,
-and that $x(t) = e^{Mt} x_0$ for all $t \ge 0.$
-Let $R = R_M(x_0)$ be the reachable set of $M$ from $x_0.$
+and that $x(t) \in \R^n$ has derivative
+$\dot{x}(t) = M x(t)$ for all $t \in \R.$
+Suppose also that $x(0)$ is nonzero nonnegative.
+Let $R = R_M(x(0))$ be the reachable set of $M$ from $x(0),$
+let $\mu$ be the spectral abscissa of $M_{RR},$
+and let $m_j = \sum_{i=1}^n M_{ij}$ for $j = 1, 2, \ldots, n.$
 It follows that
 \begin{enumerate}
-\item\label{prop:reachability-and-convergence:support} $x_i(t) > 0$ for all $t > 0$ and all $i \in R,$ while $x_i(t) = 0$ for all $t \ge 0$ and all $i \notin R,$ and $\sum_{i=1}^n x_i(t) > 0$ for all $t \ge 0;$
-\item\label{prop:reachability-and-convergence:mu} the largest real part $\mu$ of an eigenvalue of $M_{RR}$ is itself an eigenvalue of $M_{RR};$ and
-\item\label{prop:reachability-and-convergence:limit} $\lim_{t \to \infty} \frac{x(t)}{\sum_{i=1}^n x_i(t)} = p$, where $p$ is nonnegative, $\sum_{i=1}^n p_i = 1,$ $p_i = 0$ for all $i \notin R,$ and $M p = \mu p,$ so that $\mu$ is an eigenvalue of $M.$
+\item $x(t) = e^{M t} x(0)$ for all $t \in \R;$
+\item $x_i(t) > 0$ for all $t > 0$ and all $i \in R;$
+\item $x_i(t) = 0$ for all $t \ge 0$ and all $i \notin R;$
+\item $\sum_{i=1}^n x_i(t) > 0$ for all $t \ge 0;$
+\item $\mu$ is an eigenvalue of $M_{RR};$ and
+\item there is a nonzero nonnegative vector $p \in \R^n$ such that $M p = \mu p,$ $\mu = \sum_{i=1}^n p_i m_i,$ $\sum_{i=1}^n p_i = 1,$ $p_i = 0$ for all $i \notin R,$ and $\lim_{t \to \infty} {x(t)}/{\sum_{i=1}^n x_i(t)} = p.$
 \end{enumerate}
-\end{proposition}
-
-{\fontsize{9.7pt}{11.9pt}\selectfont
-\begin{verbatim}
-theorem tendsto_normalized_solution (M : Matrix ι ι ℝ) (hM : IsMetzler M) (x₀ : ι → ℝ)
-    (hx₀ : ∀ i, 0 ≤ x₀ i) (hne : x₀ ≠ 0) (x : ℝ → ι → ℝ)
-    (hx : ∀ t : ℝ, 0 ≤ t → x t = exp (t • M) *ᵥ x₀) :
-    ((∀ t : ℝ, 0 < t → ∀ i ∈ reachSet M x₀, 0 < x t i) ∧
-      (∀ t : ℝ, 0 ≤ t → ∀ i ∉ reachSet M x₀, x t i = 0) ∧
-      (∀ t : ℝ, 0 ≤ t → 0 < ∑ i, x t i)) ∧
-    ∃ μ : ℝ,
-      (IsGreatest
-          (Complex.re '' spectrum ℂ ((reducedMatrix M x₀).map (algebraMap ℝ ℂ))) μ ∧
-        μ ∈ spectrum ℝ (reducedMatrix M x₀)) ∧
-      ∃ p : ι → ℝ,
-        Tendsto (fun t : ℝ => (∑ i, x t i)⁻¹ • x t) atTop (𝓝 p) ∧
-          (∀ i, 0 ≤ p i) ∧ ∑ i, p i = 1 ∧ (∀ i ∉ reachSet M x₀, p i = 0) ∧
-            M *ᵥ p = μ • p ∧ μ ∈ spectrum ℝ M
-\end{verbatim}
-}
-\end{tcolorbox}
+\end{proposition} % prop:reachability-and-convergence
 
 \noindent
 The Lean statement has the context of \lean{main_theorem}: the same \verb|open| line and the same \verb|variable| line.
@@ -1160,7 +1176,7 @@ So $\mu$ is an eigenvalue of $M$, with the eigenvector $p$.
 
 \subsection{Positivity and convergence}\label{sec:proof-pc:main}
 
-\begin{proof}[Proof of Proposition~\ref{prop:positivity-and-convergence}]
+\begin{proof}[Proof of Proposition~\ref{prop:headline}]
 Let $M$ and $x$ be as in the proposition.
 By Proposition~\ref{prop:formula-for-the-state}, with $A = M$, $x(t) = e^{Mt} x(0)$ for all $t \in \R$, and in particular for all $t \ge 0$.
 The vector $x(0)$ is nonzero and nonnegative.
@@ -1193,7 +1209,7 @@ was to be stated. He reviewed the text and revised it.
 He oversaw the Lean formalization at the highest level, and detailed specific modifications to be made.
 Responsibility for the content of this
 document, and for verification that the mechanically proven formal statement says what
-Theorem~\ref{prop:positivity-and-convergence} says (Section~\ref{sec:lean:checked}), lies entirely with him. 
+Theorem~\ref{prop:headline} says (Section~\ref{sec:lean:checked}), lies entirely with him. 
 There is one part
 of the document that he has not validated, as its title says: Appendix~\ref{sec:related}.% <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
 % END OF LEAN NOTES

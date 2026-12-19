@@ -1,6 +1,6 @@
 {
   "challenge_module": "Check.Challenge",
   "solution_module": "Check.Solution",
-  "theorem_names": ["main_theorem"],
+  "theorem_names": ["headline_theorem"],
   "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
 }
